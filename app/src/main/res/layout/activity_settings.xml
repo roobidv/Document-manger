@@ -189,13 +189,32 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnShareApp"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="16dp"
+                android:maxLines="1"
+                android:text="@string/btn_share_app"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:autoSizeMaxTextSize="14sp"
+                app:autoSizeMinTextSize="10sp"
+                app:autoSizeTextType="uniform"
+                app:backgroundTint="#128C7E"
+                app:cornerRadius="10dp" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSaveSettings"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
+                android:maxLines="1"
                 android:text="שמור הגדרות"
-                android:textSize="15sp"
+                android:textSize="14sp"
                 android:textStyle="bold"
+                app:autoSizeMaxTextSize="14sp"
+                app:autoSizeMinTextSize="10sp"
+                app:autoSizeTextType="uniform"
                 app:backgroundTint="@color/primary"
                 app:cornerRadius="10dp" />
 
@@ -204,7 +223,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:gravity="center"
-                android:text="ניהול מסמכים • גרסה 1.0\nנכתב על ידי רובי דביר\nroobid@gmail.com"
+                android:text="ניהול מסמכים • גרסה 1.2\nנכתב על ידי רובי דביר\nroobid@gmail.com"
                 android:textColor="@color/text_muted"
                 android:textSize="12.5sp" />
         </LinearLayout>

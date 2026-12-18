@@ -7,7 +7,9 @@
     <string name="action_photo_scan">צילום דף</string>
     <string name="action_qr_scan">סריקת ברקוד</string>
     <string name="url_hint">הדבק קישור למאמר או אתר אינטרנט...</string>
-    <string name="btn_clean_and_pdf">נקה והכן PDF</string>
+    <string name="btn_clean_and_pdf">סדר וצור PDF</string>
+    <string name="btn_share_app">שתף אפליקציה</string>
+    <string name="app_download_url">https://roobidv.github.io/document-manager/</string>
     <string name="btn_paste">הדבק</string>
     <string name="btn_save_pdf">שמור כ-PDF בתיקיית Download</string>
     <string name="btn_open_now">פתח מסמך עכשיו</string>
