@@ -1,0 +1,10 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+keystore/
+NihulMismachim_v1.0.apk
+NihulMismachim_v1.0_source_backup.zip
+NihulMismachim_v1.1_source_backup.zip

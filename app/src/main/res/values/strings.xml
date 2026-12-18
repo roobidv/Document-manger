@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ניהול מסמכים</string>
+    <string name="copyright_header">נכתב על ידי רובי דביר • roobid@gmail.com</string>
+    <string name="copyright_full">נכתב על ידי רובי דביר\nroobid@gmail.com</string>
+    <string name="action_web_link">לינק לאתר</string>
+    <string name="action_photo_scan">צילום דף</string>
+    <string name="action_qr_scan">סריקת ברקוד</string>
+    <string name="url_hint">הדבק קישור למאמר או אתר אינטרנט...</string>
+    <string name="btn_clean_and_pdf">נקה והכן PDF</string>
+    <string name="btn_paste">הדבק</string>
+    <string name="btn_save_pdf">שמור כ-PDF בתיקיית Download</string>
+    <string name="btn_open_now">פתח מסמך עכשיו</string>
+    <string name="btn_dropbox">תייק ב-Dropbox</string>
+    <string name="btn_share">שתף</string>
+    <string name="recent_docs_title">מסמכים שנשמרו</string>
+    <string name="search_docs_hint">חפש במסמכים...</string>
+    <string name="empty_docs">עדיין לא נשמרו מסמכים.\nהדבק קישור, צלם דף או סרוק ברקוד כדי להתחיל.</string>
+    <string name="settings_title">הגדרות</string>
+</resources>
