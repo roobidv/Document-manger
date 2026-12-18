@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>ניהול מסמכים — PDF נקי</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 330px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Heebo', 'Rubik', 'Segoe UI', Arial, sans-serif;
+      background: #F3F6FA;
+      color: #111827;
+      font-size: 13px;
+    }
+    .header {
+      background: linear-gradient(135deg, #102547, #1B3A6B);
+      color: #FFFFFF;
+      padding: 13px 14px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .copyright {
+      margin-top: 4px;
+      color: #FFE033;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .content {
+      padding: 12px 14px 14px;
+    }
+    .section-title {
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #1B3A6B;
+      margin: 0 0 6px;
+    }
+    .density-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .density-btn {
+      flex: 1;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #334155;
+      border-radius: 8px;
+      padding: 7px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .density-btn.active {
+      background: #1B3A6B;
+      color: #FFE033;
+      border-color: #1B3A6B;
+    }
+    .options-box {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+    }
+    .opt {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 0;
+      cursor: pointer;
+      font-size: 12.5px;
+    }
+    .opt input {
+      accent-color: #0D9488;
+      width: 15px;
+      height: 15px;
+    }
+    .btn-primary {
+      width: 100%;
+      background: #0D9488;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(13, 148, 136, 0.25);
+    }
+    .btn-primary:hover { background: #0F766E; }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .status {
+      margin-top: 8px;
+      font-size: 12px;
+      text-align: center;
+      color: #475569;
+      min-height: 18px;
+    }
+    .status.error { color: #B91C1C; font-weight: 700; }
+    .footer-note {
+      margin-top: 6px;
+      text-align: center;
+      font-size: 11px;
+      color: #64748B;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>ניהול מסמכים — PDF נקי (A4)</h1>
+    <div class="copyright">נכתב על ידי רובי דביר • roobid@gmail.com</div>
+  </div>
+
+  <div class="content">
+    <div class="section-title">צפיפות עימוד A4:</div>
+    <div class="density-row" id="densityRow">
+      <button type="button" class="density-btn" data-density="compact">צפוף</button>
+      <button type="button" class="density-btn active" data-density="balanced">מאוזן</button>
+      <button type="button" class="density-btn" data-density="comfortable">מרווח</button>
+    </div>
+
+    <div class="options-box">
+      <label class="opt">
+        <input type="checkbox" id="cbStripLinks" checked />
+        <span>סילוק קישורים מיותרים מהטקסט</span>
+      </label>
+      <label class="opt">
+        <input type="checkbox" id="cbIncludeImages" checked />
+        <span>שמירת תמונות תוכן נקיות</span>
+      </label>
+      <label class="opt">
+        <input type="checkbox" id="cbIncludeCopyright" checked />
+        <span>כותרת זכויות יוצרים בראש ה-PDF</span>
+      </label>
+    </div>
+
+    <button type="button" class="btn-primary" id="btnCleanPdf">
+      סדר וצור PDF נקי (A4)
+    </button>
+
+    <div class="status" id="statusText"></div>
+    <div class="footer-note">תואם Google Chrome ו-Brave • v1.0</div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

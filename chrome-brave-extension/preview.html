@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>תצוגה מקדימה ל-PDF נקי — ניהול מסמכים</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #E2E8F0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Heebo', 'Rubik', 'Segoe UI', Arial, sans-serif;
+      color: #111827;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    /* Top Floating Toolbar (hidden in PDF print) */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #102547;
+      color: #FFFFFF;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25);
+    }
+    .toolbar-brand {
+      display: flex;
+      flex-direction: column;
+    }
+    .toolbar-brand strong {
+      font-size: 15px;
+    }
+    .toolbar-brand span {
+      color: #FFE033;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stats-pill {
+      background: rgba(255, 255, 255, 0.12);
+      color: #E2E8F0;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .density-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .density-btn.active {
+      background: #FFE033;
+      color: #102547;
+      border-color: #FFE033;
+    }
+    .btn-print {
+      background: #0D9488;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 18px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-print:hover { background: #0F766E; }
+
+    /* A4 Sheet */
+    .a4-page {
+      width: 210mm;
+      max-width: calc(100% - 24px);
+      min-height: 280mm;
+      margin: 18px auto 36px;
+      background: #FFFFFF;
+      padding: 14mm;
+      border-radius: 8px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.18);
+    }
+    .copyright-bar {
+      font-size: 9.5pt;
+      color: #FFE033;
+      background: #1B3A6B;
+      border: 1px solid #102547;
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-bottom: 12px;
+      text-align: center;
+      font-weight: 700;
+    }
+    .doc-title {
+      margin: 0 0 6px;
+      color: #102547;
+      line-height: 1.25;
+      font-weight: 800;
+    }
+    .doc-meta {
+      font-size: 9pt;
+      color: #64748B;
+      border-bottom: 1px solid #E2E8F0;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      word-break: break-all;
+    }
+    .doc-body {
+      color: #111827;
+      text-align: justify;
+    }
+    .doc-body h1, .doc-body h2, .doc-body h3, .doc-body h4 {
+      color: #1B3A6B;
+      margin-top: 12px;
+      margin-bottom: 6px;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    .doc-body p {
+      margin: 0 0 8px;
+      orphans: 3;
+      widows: 3;
+    }
+    .doc-body img {
+      display: block;
+      max-width: 100%;
+      max-height: 125mm;
+      width: auto;
+      height: auto;
+      margin: 10px auto;
+      border-radius: 6px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .doc-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 0.9em;
+    }
+    .doc-body th, .doc-body td {
+      border: 1px solid #CBD5E1;
+      padding: 5px 7px;
+    }
+    .doc-body blockquote {
+      margin: 8px 0;
+      padding: 6px 12px;
+      border-inline-start: 3px solid #0D9488;
+      background: #F8FAFC;
+    }
+
+    /* Density Modes */
+    .a4-page.density-compact .doc-title { font-size: 15pt; }
+    .a4-page.density-compact .doc-body { font-size: 9.5pt; line-height: 1.4; }
+    .a4-page.density-compact .doc-body p { margin-bottom: 5px; }
+
+    .a4-page.density-balanced .doc-title { font-size: 17pt; }
+    .a4-page.density-balanced .doc-body { font-size: 11pt; line-height: 1.55; }
+    .a4-page.density-balanced .doc-body p { margin-bottom: 8px; }
+
+    .a4-page.density-comfortable .doc-title { font-size: 19pt; }
+    .a4-page.density-comfortable .doc-body { font-size: 12.5pt; line-height: 1.7; }
+    .a4-page.density-comfortable .doc-body p { margin-bottom: 11px; }
+
+    @media print {
+      body { background: #FFFFFF; }
+      .toolbar { display: none !important; }
+      .a4-page {
+        width: 100%;
+        max-width: 100%;
+        min-height: auto;
+        margin: 0;
+        padding: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-brand">
+      <strong>ניהול מסמכים — תצוגה מקדימה ל-PDF (A4)</strong>
+      <span>נכתב על ידי רובי דביר • roobid@gmail.com</span>
+    </div>
+    <div class="toolbar-controls">
+      <span class="stats-pill" id="statsPill">טוען...</span>
+      <button type="button" class="density-btn" data-density="compact">צפוף</button>
+      <button type="button" class="density-btn" data-density="balanced">מאוזן</button>
+      <button type="button" class="density-btn" data-density="comfortable">מרווח</button>
+      <button type="button" class="btn-print" id="btnPrintPdf">שמור כ-PDF</button>
+    </div>
+  </div>
+
+  <main class="a4-page density-balanced" id="a4Page">
+    <div class="copyright-bar" id="copyrightBar">נכתב על ידי רובי דביר • roobid@gmail.com</div>
+    <h1 class="doc-title" id="docTitle">טוען מסמך...</h1>
+    <div class="doc-meta" id="docMeta"></div>
+    <article class="doc-body" id="docBody"></article>
+  </main>
+
+  <script src="preview.js"></script>
+</body>
+</html>
