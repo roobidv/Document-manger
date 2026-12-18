@@ -55,6 +55,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupUi() {
+        binding.btnReadme.setOnClickListener {
+            startActivity(Intent(this, ReadmeActivity::class.java))
+        }
+
         binding.btnSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
