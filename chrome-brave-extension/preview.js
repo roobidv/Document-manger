@@ -134,9 +134,18 @@ function persistDoc() {
   });
 }
 
-function persistSavedStamps() {
-  if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return;
-  chrome.storage.local.set({ savedStamps: cloneStamps(savedStamps) });
+function updateSavedStampsStorage(mutator) {
+  if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
+    savedStamps = mutator(cloneStamps(savedStamps));
+    renderSavedStampsList();
+    return;
+  }
+  chrome.storage.local.get('savedStamps', ({ savedStamps: latest }) => {
+    const base = Array.isArray(latest) ? cloneStamps(latest) : cloneStamps(savedStamps);
+    savedStamps = mutator(base);
+    chrome.storage.local.set({ savedStamps: cloneStamps(savedStamps) });
+    renderSavedStampsList();
+  });
 }
 
 function showUndoTooltip(message, showUndoBtn = true) {
@@ -443,10 +452,8 @@ function renderSavedStampsList() {
     btnDel.className = 'btn-mini danger';
     btnDel.textContent = 'מחק';
     btnDel.addEventListener('click', () => {
-      savedStamps = savedStamps.filter((item) => item.id !== st.id);
       if (editingStampId === st.id) editingStampId = null;
-      persistSavedStamps();
-      renderSavedStampsList();
+      updateSavedStampsStorage((list) => list.filter((item) => item.id !== st.id));
     });
 
     btns.append(btnPlace, btnEdit, btnDel);
@@ -469,15 +476,16 @@ function saveCurrentEditorStamp() {
     size: editorStyle.size,
     angle: Number(editorStyle.angle)
   };
-  const existingIdx = savedStamps.findIndex((s) => s.id === stampObj.id);
-  if (existingIdx >= 0) {
-    savedStamps[existingIdx] = stampObj;
-  } else {
-    savedStamps.unshift(stampObj);
-  }
   editingStampId = null;
-  persistSavedStamps();
-  renderSavedStampsList();
+  updateSavedStampsStorage((list) => {
+    const idx = list.findIndex((s) => s.id === stampObj.id);
+    if (idx >= 0) {
+      list[idx] = stampObj;
+    } else {
+      list.unshift(stampObj);
+    }
+    return list;
+  });
   return stampObj;
 }
 
@@ -824,6 +832,17 @@ window.addEventListener('afterprint', () => {
   isPrinting = false;
   updateRemoveButtonState();
 });
+
+if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === 'local' && changes.savedStamps && Array.isArray(changes.savedStamps.newValue)) {
+      savedStamps = cloneStamps(changes.savedStamps.newValue);
+      if (stampModal.classList.contains('open')) {
+        renderSavedStampsList();
+      }
+    }
+  });
+}
 
 chrome.storage.local.get(['lastCleanedDoc', 'savedStamps'], ({ lastCleanedDoc, savedStamps: storedStamps }) => {
   savedStamps = Array.isArray(storedStamps)
