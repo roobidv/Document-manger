@@ -19,4 +19,5 @@
     <string name="search_docs_hint">חפש במסמכים...</string>
     <string name="empty_docs">עדיין לא נשמרו מסמכים.\nהדבק קישור, צלם דף או סרוק ברקוד כדי להתחיל.</string>
     <string name="settings_title">הגדרות</string>
+    <string name="btn_open_editor">✏️ עורך: סלק, הדגש, חפש והחלף, חותמת ושמור PDF</string>
 </resources>

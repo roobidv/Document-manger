@@ -11,8 +11,8 @@ android {
         applicationId = "com.roobidvir.docmanager"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -22,9 +22,11 @@ android {
             val ksFile = rootProject.file("keystore/roobi_docmanager.jks")
             if (ksFile.exists()) {
                 storeFile = ksFile
-                storePassword = project.findProperty("KS_PASS") as String? ?: "RoobiDoc2026!"
+                val ksPass = (project.findProperty("KS_PASS") as String?) ?: System.getenv("KEYSTORE_PASS")
+                    ?: throw GradleException("Set KS_PASS (-PKS_PASS=...) or KEYSTORE_PASS to sign the release APK")
+                storePassword = ksPass
                 keyAlias = "roobi_dvir"
-                keyPassword = project.findProperty("KEY_PASS") as String? ?: "RoobiDoc2026!"
+                keyPassword = (project.findProperty("KEY_PASS") as String?) ?: ksPass
             }
         }
     }
@@ -55,6 +57,9 @@ android {
     buildFeatures {
         viewBinding = true
     }
+
+    // The editor UI (preview.html / preview.js) is shared with the Chrome/Brave add-on.
+    sourceSets["main"].assets.srcDirs("src/main/assets", "../chrome-brave-extension")
 }
 
 dependencies {
