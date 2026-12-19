@@ -129,6 +129,58 @@
       border-radius: 4px;
       cursor: text;
     }
+    .find-bar {
+      flex-basis: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #1B3A6B;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .find-bar[hidden] { display: none; }
+    .find-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .find-bar input[type="text"] {
+      width: 190px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .find-count {
+      min-width: 54px;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #FFE033;
+    }
+    .find-label { font-size: 12.5px; font-weight: 700; }
+    .find-check { font-size: 12.5px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+    .find-scope { display: inline-flex; gap: 3px; }
+    .find-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .find-btn.active { background: #FFE033; color: #102547; border-color: #FFE033; }
+    .find-btn:disabled, .find-bar .fmt-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .find-replace { background: #0D9488; border-color: #0D9488; }
+    .find-close { margin-inline-start: auto; }
+    ::highlight(pc-find) { background-color: rgba(251, 146, 60, 0.35); }
+    ::highlight(pc-find-current) { background-color: #F97316; color: #FFFFFF; }
     .fmt-group {
       display: inline-flex;
       align-items: center;
@@ -835,6 +887,7 @@
       <button type="button" class="density-btn" data-density="compact">צפוף</button>
       <button type="button" class="density-btn" data-density="balanced">מאוזן</button>
       <button type="button" class="density-btn" data-density="comfortable">מרווח</button>
+      <button type="button" class="btn-edit-text" id="btnFind" title="חפש מילה או ביטוי בדף, ואז הדגש, סמן במרקר או החלף מופע אחד או את כולם">חיפוש</button>
       <button type="button" class="btn-edit-text" id="btnEditText" title="מצב עריכה: סמן טקסט בדף והקלד במקומו, או הוסף טקסט חדש (ביטול: Ctrl+Z)">ערוך טקסט</button>
       <div class="fmt-group" id="fmtGroup">
         <button type="button" class="fmt-btn fmt-bold" id="btnFmtBold" disabled title="מודגש / רגיל לטקסט המסומן (ביטול: Ctrl+Z)">B</button>
@@ -846,6 +899,35 @@
       </div>
       <button type="button" class="btn-remove" id="btnRemoveSelected" disabled title="סמן טקסט או לחץ על תמונה/חותמת לסילוק (ביטול פעולה אחרונה: Ctrl+Z)">סלק מסומן</button>
       <button type="button" class="btn-print" id="btnPrintPdf">שמור כ-PDF</button>
+    </div>
+    <div class="find-bar" id="findBar" hidden>
+      <div class="find-group">
+        <input type="text" id="findInput" placeholder="חפש בדף... (למשל: PH2)" autocomplete="off" />
+        <span class="find-count" id="findCount">—</span>
+        <button type="button" class="find-btn" id="btnFindPrev" title="המופע הקודם (Shift+Enter)">▲ הקודם</button>
+        <button type="button" class="find-btn" id="btnFindNext" title="המופע הבא (Enter)">▼ הבא</button>
+        <label class="find-check" title="מצא רק מילה שלמה, לא חלק ממילה"><input type="checkbox" id="findWholeWord" /> מילה שלמה</label>
+      </div>
+      <div class="find-group">
+        <span class="find-label">החל על:</span>
+        <div class="find-scope" id="findScopeGroup">
+          <button type="button" class="find-btn active" data-scope="current">המופע הנוכחי</button>
+          <button type="button" class="find-btn" data-scope="all">כל המופעים</button>
+        </div>
+      </div>
+      <div class="find-group" id="findFmtGroup">
+        <button type="button" class="fmt-btn fmt-bold" data-act="bold" title="מודגש / רגיל">B</button>
+        <button type="button" class="fmt-btn fmt-marker" data-act="marker" data-marker="#FFF176" style="background:#FFF176;" title="מרקר צהוב"></button>
+        <button type="button" class="fmt-btn fmt-marker" data-act="marker" data-marker="#B9F6CA" style="background:#B9F6CA;" title="מרקר ירוק"></button>
+        <button type="button" class="fmt-btn fmt-marker" data-act="marker" data-marker="#FFC1E3" style="background:#FFC1E3;" title="מרקר ורוד"></button>
+        <button type="button" class="fmt-btn fmt-marker" data-act="marker" data-marker="#B3E5FC" style="background:#B3E5FC;" title="מרקר תכלת"></button>
+        <button type="button" class="fmt-btn fmt-clear" data-act="marker" data-marker="transparent" title="הסר מרקר">ללא</button>
+      </div>
+      <div class="find-group">
+        <input type="text" id="findReplaceInput" placeholder="החלף ב... (למשל: ניו דלהי)" autocomplete="off" />
+        <button type="button" class="find-btn find-replace" id="btnFindReplace" title="החלף את המופע הנוכחי או את כל המופעים (ביטול: Ctrl+Z)">החלף</button>
+      </div>
+      <button type="button" class="find-btn find-close" id="btnFindClose" title="סגור חיפוש (Esc)">✕</button>
     </div>
   </div>
 

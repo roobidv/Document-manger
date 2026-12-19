@@ -12,6 +12,18 @@ const btnStamp = document.getElementById('btnStamp');
 const btnRemoveSelected = document.getElementById('btnRemoveSelected');
 const btnEditText = document.getElementById('btnEditText');
 const fmtGroup = document.getElementById('fmtGroup');
+const btnFind = document.getElementById('btnFind');
+const findBar = document.getElementById('findBar');
+const findInput = document.getElementById('findInput');
+const findCount = document.getElementById('findCount');
+const btnFindPrev = document.getElementById('btnFindPrev');
+const btnFindNext = document.getElementById('btnFindNext');
+const findWholeWord = document.getElementById('findWholeWord');
+const findScopeGroup = document.getElementById('findScopeGroup');
+const findFmtGroup = document.getElementById('findFmtGroup');
+const findReplaceInput = document.getElementById('findReplaceInput');
+const btnFindReplace = document.getElementById('btnFindReplace');
+const btnFindClose = document.getElementById('btnFindClose');
 const fmtButtons = Array.from(fmtGroup.querySelectorAll('.fmt-btn'));
 const btnPrintPdf = document.getElementById('btnPrintPdf');
 const densityBtns = Array.from(document.querySelectorAll('.density-btn'));
@@ -1265,12 +1277,271 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+/* ==================== FIND & APPLY ==================== */
+
+let findMatches = [];
+let findIndex = -1;
+let findScope = 'current';
+let findRefreshTimer = null;
+const supportsHighlights = typeof CSS !== 'undefined' && CSS.highlights && typeof Highlight !== 'undefined';
+
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function computeFindMatches() {
+  const query = findInput.value.trim();
+  if (!query || !currentDoc) return [];
+  const walker = document.createTreeWalker(docBody, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let text = '';
+  let n;
+  while ((n = walker.nextNode())) {
+    nodes.push({ node: n, start: text.length });
+    text += n.data;
+  }
+  const core = escapeRegExp(query).replace(/\s+/g, '\\s+');
+  const pattern = findWholeWord.checked ? `(?<![\\p{L}\\p{N}])${core}(?![\\p{L}\\p{N}])` : core;
+  const re = new RegExp(pattern, 'giu');
+  const locate = (pos, isEnd) => {
+    for (let i = 0; i < nodes.length; i++) {
+      const { node, start } = nodes[i];
+      const end = start + node.data.length;
+      if (isEnd ? pos > start && pos <= end : pos >= start && pos < end) {
+        return { node, offset: pos - start };
+      }
+    }
+    return null;
+  };
+  const ranges = [];
+  let m;
+  while ((m = re.exec(text))) {
+    if (!m[0].length) {
+      re.lastIndex++;
+      continue;
+    }
+    const a = locate(m.index, false);
+    const b = locate(m.index + m[0].length, true);
+    if (!a || !b) continue;
+    const r = document.createRange();
+    r.setStart(a.node, a.offset);
+    r.setEnd(b.node, b.offset);
+    ranges.push(r);
+  }
+  return ranges;
+}
+
+function paintFindHighlights() {
+  if (!supportsHighlights) return;
+  CSS.highlights.delete('pc-find');
+  CSS.highlights.delete('pc-find-current');
+  if (findBar.hidden || isPrinting || findMatches.length === 0) return;
+  CSS.highlights.set('pc-find', new Highlight(...findMatches));
+  if (findIndex >= 0) CSS.highlights.set('pc-find-current', new Highlight(findMatches[findIndex]));
+}
+
+function updateFindUi() {
+  const total = findMatches.length;
+  if (!findInput.value.trim()) {
+    findCount.textContent = '—';
+  } else {
+    findCount.textContent = total ? `${findIndex + 1}/${total}` : 'לא נמצא';
+  }
+  const none = total === 0;
+  btnFindPrev.disabled = none;
+  btnFindNext.disabled = none;
+  btnFindReplace.disabled = none;
+  findFmtGroup.querySelectorAll('.fmt-btn').forEach((b) => {
+    b.disabled = none;
+  });
+  findScopeGroup.querySelectorAll('.find-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.scope === findScope);
+  });
+  btnFindReplace.textContent = findScope === 'all' && total > 1 ? `החלף הכול (${total})` : 'החלף';
+  paintFindHighlights();
+}
+
+function refreshFind(resetIndex) {
+  findMatches = computeFindMatches();
+  if (findMatches.length === 0) {
+    findIndex = -1;
+  } else if (resetIndex || findIndex < 0) {
+    findIndex = 0;
+  } else if (findIndex >= findMatches.length) {
+    findIndex = findMatches.length - 1;
+  }
+  updateFindUi();
+}
+
+function scheduleFindRefresh() {
+  if (findBar.hidden) return;
+  if (findRefreshTimer) clearTimeout(findRefreshTimer);
+  findRefreshTimer = setTimeout(() => {
+    findRefreshTimer = null;
+    refreshFind(false);
+  }, 120);
+}
+
+function scrollToFindMatch() {
+  const r = findMatches[findIndex];
+  if (!r) return;
+  const rect = r.getBoundingClientRect();
+  if (rect.top < 120 || rect.bottom > window.innerHeight - 40) {
+    window.scrollBy({ top: rect.top - window.innerHeight / 2, behavior: 'smooth' });
+  }
+}
+
+function goToFindMatch(step) {
+  if (findMatches.length === 0) return;
+  findIndex = (findIndex + step + findMatches.length) % findMatches.length;
+  updateFindUi();
+  scrollToFindMatch();
+}
+
+function openFindBar() {
+  if (isPrinting || !currentDoc) return;
+  findBar.hidden = false;
+  btnFind.classList.add('active');
+  const sel = window.getSelection();
+  const selText = sel && !sel.isCollapsed && getActiveBodyRange() ? sel.toString().trim() : '';
+  if (selText && selText.length <= 80) findInput.value = selText;
+  findInput.focus();
+  findInput.select();
+  refreshFind(true);
+}
+
+function closeFindBar() {
+  findBar.hidden = true;
+  btnFind.classList.remove('active');
+  findMatches = [];
+  findIndex = -1;
+  paintFindHighlights();
+}
+
+function findTargets() {
+  if (findMatches.length === 0) return [];
+  return findScope === 'all' ? [...findMatches] : [findMatches[findIndex]];
+}
+
+function findTargetIndexes() {
+  if (findMatches.length === 0) return [];
+  return findScope === 'all' ? findMatches.map((_, i) => i) : [findIndex];
+}
+
+function applyFormatToMatches(indexes, kind, value) {
+  if (isPrinting || !currentDoc || indexes.length === 0) return;
+  pushUndoSnapshot();
+  const sel = window.getSelection();
+  docBody.contentEditable = 'true';
+  document.execCommand('styleWithCSS', false, true);
+  let targetBold = null;
+  for (const idx of indexes) {
+    const range = computeFindMatches()[idx];
+    if (!range) continue;
+    sel.removeAllRanges();
+    sel.addRange(range);
+    if (kind === 'bold') {
+      const isBold = document.queryCommandState('bold');
+      if (targetBold === null) targetBold = !isBold;
+      if (isBold !== targetBold) document.execCommand('bold', false, null);
+    } else {
+      document.execCommand('hiliteColor', false, value);
+    }
+  }
+  sel.removeAllRanges();
+  if (!textEditMode) docBody.removeAttribute('contenteditable');
+  persistDoc();
+  updateRemoveButtonState();
+  refreshFind(false);
+  const count = indexes.length;
+  const what = kind === 'bold' ? 'ההדגשה עודכנה' : value === 'transparent' ? 'המרקר הוסר' : 'המרקר הוחל';
+  showUndoTooltip(`${what} (${count} ${count === 1 ? 'מופע' : 'מופעים'}) • לביטול לחץ`);
+}
+
+function replaceFindTargets() {
+  const ranges = findTargets();
+  if (isPrinting || !currentDoc || ranges.length === 0) return;
+  const replacement = findReplaceInput.value;
+  pushUndoSnapshot();
+  const after = document.createRange();
+  for (let i = ranges.length - 1; i >= 0; i--) {
+    const r = ranges[i];
+    r.deleteContents();
+    if (replacement) {
+      const node = document.createTextNode(replacement);
+      r.insertNode(node);
+      if (i === ranges.length - 1) after.setStartAfter(node);
+    } else if (i === ranges.length - 1) {
+      after.setStart(r.startContainer, r.startOffset);
+    }
+  }
+  after.collapse(true);
+  docBody.normalize();
+  if (!replacement) reflowAndCleanDocument();
+  clampPlacedStampsToLayer();
+  updateStatsPill();
+  persistDoc();
+  updateRemoveButtonState();
+  const count = ranges.length;
+  if (findScope === 'current' && findIndex >= 0) {
+    findMatches = computeFindMatches();
+    const nextIdx = findMatches.findIndex((m) => m.compareBoundaryPoints(Range.START_TO_START, after) >= 0);
+    findIndex = findMatches.length ? (nextIdx >= 0 ? nextIdx : 0) : -1;
+    updateFindUi();
+    scrollToFindMatch();
+  } else {
+    refreshFind(true);
+  }
+  showUndoTooltip(`הוחלפו ${count} ${count === 1 ? 'מופע' : 'מופעים'} • לביטול לחץ`);
+}
+
+btnFind.addEventListener('mousedown', (e) => {
+  e.preventDefault();
+});
+btnFind.addEventListener('click', () => {
+  if (findBar.hidden) openFindBar();
+  else closeFindBar();
+});
+btnFindClose.addEventListener('click', closeFindBar);
+findInput.addEventListener('input', () => refreshFind(true));
+findWholeWord.addEventListener('change', () => refreshFind(true));
+btnFindNext.addEventListener('click', () => goToFindMatch(1));
+btnFindPrev.addEventListener('click', () => goToFindMatch(-1));
+findScopeGroup.addEventListener('click', (e) => {
+  const btn = e.target.closest('.find-btn');
+  if (!btn) return;
+  findScope = btn.dataset.scope;
+  updateFindUi();
+});
+findFmtGroup.addEventListener('click', (e) => {
+  const btn = e.target.closest('.fmt-btn');
+  if (!btn || btn.disabled) return;
+  applyFormatToMatches(findTargetIndexes(), btn.dataset.act, btn.dataset.marker);
+});
+btnFindReplace.addEventListener('click', replaceFindTargets);
+[findInput, findReplaceInput].forEach((inp) => {
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeFindBar();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (inp === findReplaceInput) replaceFindTargets();
+      else goToFindMatch(e.shiftKey ? -1 : 1);
+    }
+  });
+});
+new MutationObserver(scheduleFindRefresh).observe(docBody, { childList: true, subtree: true, characterData: true });
+
 let titleBeforePrint = null;
 
 function suggestedPdfFileName() {
   const raw = (docTitle.textContent || (currentDoc && currentDoc.title) || '').trim();
   const name = raw
-    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+    .replace(/(\p{Script=Hebrew})"(?=\p{Script=Hebrew})/gu, '$1\u05F4')
+    .replace(/(\p{Script=Hebrew})'/gu, '$1\u05F3')
+    .replace(/[\\/:*?"<>|#%&{}~`'$!@+=;,\[\]\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u201c\u201d\u201e\u2018\u2019]+/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/^[.\s]+|[.\s]+$/g, '')
     .slice(0, 120)
@@ -1291,6 +1562,7 @@ btnPrintPdf.addEventListener('click', () => {
 });
 
 window.addEventListener('beforeprint', () => {
+  if (supportsHighlights) CSS.highlights.clear();
   if (textEditMode) setTextEditMode(false);
   isPrinting = true;
   if (titleBeforePrint === null) titleBeforePrint = document.title;
@@ -1304,6 +1576,7 @@ window.addEventListener('beforeprint', () => {
 
 window.addEventListener('afterprint', () => {
   isPrinting = false;
+  paintFindHighlights();
   if (titleBeforePrint !== null) {
     document.title = titleBeforePrint;
     titleBeforePrint = null;
@@ -1339,9 +1612,9 @@ chrome.storage.local.get(['lastCleanedDoc', 'savedStamps'], ({ lastCleanedDoc, s
   sourceHidden = Boolean(currentDoc.sourceHidden);
   placedStamps = cloneStamps(currentDoc.placedStamps);
 
-  document.title = `${currentDoc.title} — PDF נקי`;
   a4Page.setAttribute('dir', currentDoc.dir || 'rtl');
   docTitle.textContent = currentDoc.title;
+  document.title = suggestedPdfFileName();
   docBody.innerHTML = currentDoc.cleanedHtml;
 
   const opts = currentDoc.options || {};
