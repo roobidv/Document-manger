@@ -66,6 +66,7 @@ let placedStamps = [];
 let savedStamps = [];
 let activeStampToPlace = null;
 let editingStampId = null;
+let suppressNextPlacementClick = false;
 let toastTimer = null;
 
 let editorStyle = {
@@ -560,6 +561,10 @@ function attachStampDrag(el, stampObj) {
     const onUp = () => {
       document.removeEventListener('mousemove', onMove);
       document.removeEventListener('mouseup', onUp);
+      suppressNextPlacementClick = true;
+      setTimeout(() => {
+        suppressNextPlacementClick = false;
+      }, 0);
       if (moved) {
         persistDoc();
       } else {
@@ -687,6 +692,12 @@ btnSaveAndPlaceStamp.addEventListener('click', () => {
 a4Page.addEventListener(
   'click',
   (e) => {
+    if (suppressNextPlacementClick) {
+      suppressNextPlacementClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (!activeStampToPlace || isPrinting || !currentDoc) return;
     if (e.target && e.target.closest && e.target.closest('.placed-stamp')) return;
     e.preventDefault();
