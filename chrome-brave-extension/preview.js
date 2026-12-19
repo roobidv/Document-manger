@@ -207,7 +207,11 @@ function persistDoc() {
         ? lastCleanedDoc.docId === docSnapshot.docId
         : lastCleanedDoc.sourceUrl === docSnapshot.sourceUrl && lastCleanedDoc.title === docSnapshot.title);
     if (isSameDoc) {
-      chrome.storage.local.set({ lastCleanedDoc: docSnapshot });
+      chrome.storage.local.set({ lastCleanedDoc: docSnapshot }, () => {
+        if (chrome.runtime && chrome.runtime.lastError) {
+          showUndoTooltip('אחסון הדפדפן מלא — השינויים לא יישמרו לאחר רענון', false);
+        }
+      });
     }
   });
 }
@@ -220,9 +224,17 @@ function updateSavedStampsStorage(mutator) {
   }
   chrome.storage.local.get('savedStamps', ({ savedStamps: latest }) => {
     const base = Array.isArray(latest) ? cloneStamps(latest) : cloneStamps(savedStamps);
-    savedStamps = mutator(base);
-    chrome.storage.local.set({ savedStamps: cloneStamps(savedStamps) });
-    renderSavedStampsList();
+    const next = mutator(cloneStamps(base));
+    chrome.storage.local.set({ savedStamps: cloneStamps(next) }, () => {
+      if (chrome.runtime && chrome.runtime.lastError) {
+        savedStamps = base;
+        renderSavedStampsList();
+        alert('אחסון התוסף מלא — לא ניתן לשמור את החותמת. מחק חותמות תמונה ישנות ונסה שוב.');
+        return;
+      }
+      savedStamps = next;
+      renderSavedStampsList();
+    });
   });
 }
 
