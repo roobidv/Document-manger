@@ -847,6 +847,19 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+let titleBeforePrint = null;
+
+function suggestedPdfFileName() {
+  const raw = (docTitle.textContent || (currentDoc && currentDoc.title) || '').trim();
+  const name = raw
+    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[.\s]+|[.\s]+$/g, '')
+    .slice(0, 120)
+    .trim();
+  return name || 'מסמך';
+}
+
 btnPrintPdf.addEventListener('click', () => {
   exitPlacementMode();
   closeStampModal();
@@ -854,11 +867,15 @@ btnPrintPdf.addEventListener('click', () => {
   hideUndoTooltip();
   const sel = window.getSelection();
   if (sel) sel.removeAllRanges();
+  if (titleBeforePrint === null) titleBeforePrint = document.title;
+  document.title = suggestedPdfFileName();
   window.print();
 });
 
 window.addEventListener('beforeprint', () => {
   isPrinting = true;
+  if (titleBeforePrint === null) titleBeforePrint = document.title;
+  document.title = suggestedPdfFileName();
   exitPlacementMode();
   closeStampModal();
   clearSelectionState();
@@ -868,6 +885,10 @@ window.addEventListener('beforeprint', () => {
 
 window.addEventListener('afterprint', () => {
   isPrinting = false;
+  if (titleBeforePrint !== null) {
+    document.title = titleBeforePrint;
+    titleBeforePrint = null;
+  }
   updateRemoveButtonState();
 });
 
