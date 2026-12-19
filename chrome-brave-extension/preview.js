@@ -95,7 +95,7 @@ function updateRemoveButtonState() {
 
 function reflowAndCleanDocument() {
   const prunableSelector =
-    'div, p, section, article, figure, figcaption, span, li, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, tr, td, th, tbody, thead, table, a, strong, em, b, i';
+    'div, p, section, article, figure, figcaption, span, li, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, tr, tbody, thead, table, a, strong, em, b, i';
 
   for (let pass = 0; pass < 5; pass++) {
     let removedInPass = 0;
