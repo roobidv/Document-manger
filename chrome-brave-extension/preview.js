@@ -34,6 +34,9 @@ const stampImageInput = document.getElementById('stampImageInput');
 const btnStampImage = document.getElementById('btnStampImage');
 const btnStampImageRemove = document.getElementById('btnStampImageRemove');
 const stampTextPosGroup = document.getElementById('stampTextPosGroup');
+const stampColorTargetGroup = document.getElementById('stampColorTargetGroup');
+const stampLineScaleLabels = [1, 2, 3, 4].map((n) => document.getElementById(`stampLineScale${n}`));
+const linesGrid = document.querySelector('#stampModal .lines-grid');
 const stampColorGroup = document.getElementById('stampColorGroup');
 const stampShapeGroup = document.getElementById('stampShapeGroup');
 const stampSizeGroup = document.getElementById('stampSizeGroup');
@@ -86,10 +89,17 @@ function defaultEditorStyle() {
     size: 'md',
     angle: -6,
     lineColors: [DEFAULT_STAMP_COLOR, DEFAULT_STAMP_COLOR, DEFAULT_STAMP_COLOR, DEFAULT_STAMP_COLOR],
+    lineBold: [true, true, true, true],
+    lineScale: [1, 1, 1, 1],
     image: null,
     textPos: 'below'
   };
 }
+
+const LINE_SCALE_MIN = 0.6;
+const LINE_SCALE_MAX = 2.4;
+const LINE_SCALE_STEP = 0.1;
+let colorTarget = 'all';
 
 let editorStyle = defaultEditorStyle();
 
@@ -99,7 +109,18 @@ const MAX_UNDO = 40;
 function cloneStamp(s) {
   const copy = { ...s, lines: [...(s.lines || [])] };
   if (Array.isArray(s.lineColors)) copy.lineColors = [...s.lineColors];
+  if (Array.isArray(s.lineBold)) copy.lineBold = [...s.lineBold];
+  if (Array.isArray(s.lineScale)) copy.lineScale = [...s.lineScale];
   return copy;
+}
+
+function stampLineBold(stamp, idx) {
+  return !(Array.isArray(stamp.lineBold) && stamp.lineBold[idx] === false);
+}
+
+function stampLineScale(stamp, idx) {
+  const v = Array.isArray(stamp.lineScale) ? Number(stamp.lineScale[idx]) : NaN;
+  return Number.isFinite(v) && v > 0 ? v : 1;
 }
 
 function cloneStamps(list) {
@@ -120,6 +141,8 @@ function buildStampContent(container, stamp) {
     lineEl.className = 'stamp-line';
     lineEl.textContent = line;
     lineEl.style.color = stampLineColor(stamp, idx);
+    lineEl.style.fontWeight = stampLineBold(stamp, idx) ? '800' : '400';
+    lineEl.style.fontSize = `${stampLineScale(stamp, idx)}em`;
     text.appendChild(lineEl);
   });
 
@@ -460,12 +483,20 @@ function getEditorLines() {
   return stampLineInputs.map((inp) => inp.value.trim()).filter(Boolean).slice(0, 4);
 }
 
+function getEditorLineIndexes() {
+  return stampLineInputs.map((inp, idx) => (inp.value.trim() ? idx : -1)).filter((i) => i >= 0);
+}
+
 function getEditorLineColors() {
-  const colors = [];
-  stampLineInputs.forEach((inp, idx) => {
-    if (inp.value.trim()) colors.push(stampLineColorInputs[idx].value);
-  });
-  return colors.slice(0, 4);
+  return getEditorLineIndexes().map((i) => editorStyle.lineColors[i] || editorStyle.color);
+}
+
+function getEditorLineBold() {
+  return getEditorLineIndexes().map((i) => editorStyle.lineBold[i] !== false);
+}
+
+function getEditorLineScale() {
+  return getEditorLineIndexes().map((i) => editorStyle.lineScale[i] || 1);
 }
 
 function updateStampPreview() {
@@ -477,6 +508,8 @@ function updateStampPreview() {
   const previewStamp = {
     lines: lines.length > 0 || editorStyle.image ? lines : ['שורה 1 לדוגמה'],
     lineColors: lines.length > 0 ? getEditorLineColors() : [editorStyle.color],
+    lineBold: lines.length > 0 ? getEditorLineBold() : [true],
+    lineScale: lines.length > 0 ? getEditorLineScale() : [1],
     color: editorStyle.color,
     image: editorStyle.image,
     textPos: editorStyle.textPos
@@ -491,6 +524,15 @@ function syncEditorStyleControls() {
   stampCustomColor.value = editorStyle.color;
   stampLineColorInputs.forEach((inp, idx) => {
     inp.value = editorStyle.lineColors[idx] || editorStyle.color;
+  });
+  linesGrid.querySelectorAll('.line-bold').forEach((b) => {
+    b.classList.toggle('active', editorStyle.lineBold[Number(b.dataset.line)] !== false);
+  });
+  stampLineScaleLabels.forEach((lbl, idx) => {
+    lbl.textContent = `${Math.round((editorStyle.lineScale[idx] || 1) * 100)}%`;
+  });
+  stampColorTargetGroup.querySelectorAll('.style-chip').forEach((b) => {
+    b.classList.toggle('active', b.dataset.target === String(colorTarget));
   });
   const hasImage = Boolean(editorStyle.image);
   btnStampImage.textContent = hasImage ? 'החלף תמונה' : 'העלה תמונה מקובץ';
@@ -531,10 +573,13 @@ function loadStampIntoEditor(stamp) {
         size: stamp.size || 'md',
         angle: Number(stamp.angle || 0),
         lineColors: [0, 1, 2, 3].map((i) => stampLineColor(stamp, i)),
+        lineBold: [0, 1, 2, 3].map((i) => stampLineBold(stamp, i)),
+        lineScale: [0, 1, 2, 3].map((i) => stampLineScale(stamp, i)),
         image: stamp.image || null,
         textPos: stamp.textPos || 'below'
       }
     : defaultEditorStyle();
+  colorTarget = 'all';
   syncEditorStyleControls();
 }
 
@@ -567,6 +612,7 @@ function renderSavedStampsList() {
       if (idx > 0) meta.appendChild(document.createTextNode(' • '));
       const part = document.createElement('span');
       part.style.color = stampLineColor(st, idx);
+      part.style.fontWeight = stampLineBold(st, idx) ? '800' : '400';
       part.textContent = line;
       meta.appendChild(part);
     });
@@ -614,6 +660,8 @@ function saveCurrentEditorStamp() {
     id: editingStampId || `stamp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     lines,
     lineColors: getEditorLineColors(),
+    lineBold: getEditorLineBold(),
+    lineScale: getEditorLineScale(),
     color: editorStyle.color,
     shape: editorStyle.shape,
     size: editorStyle.size,
@@ -640,6 +688,7 @@ function openStampModal() {
   syncEditorStyleControls();
   stampModal.classList.add('open');
   stampLineInputs[0].focus();
+  setColorTarget('all');
 }
 
 function closeStampModal() {
@@ -803,8 +852,14 @@ btnStamp.addEventListener('click', () => {
 
 btnCancelPlace.addEventListener('click', exitPlacementMode);
 btnCloseStampModal.addEventListener('click', closeStampModal);
+let backdropPressStarted = false;
+stampModal.addEventListener('mousedown', (e) => {
+  backdropPressStarted = e.target === stampModal;
+});
 stampModal.addEventListener('click', (e) => {
-  if (e.target === stampModal) closeStampModal();
+  const startedOnBackdrop = backdropPressStarted;
+  backdropPressStarted = false;
+  if (e.target === stampModal && startedOnBackdrop) closeStampModal();
 });
 
 stampLineInputs.forEach((inp) => {
@@ -812,10 +867,45 @@ stampLineInputs.forEach((inp) => {
 });
 
 function setEditorMainColor(color) {
-  editorStyle.color = color;
-  editorStyle.lineColors = [color, color, color, color];
+  if (colorTarget === 'all') {
+    editorStyle.color = color;
+    editorStyle.lineColors = [color, color, color, color];
+  } else if (colorTarget === 'frame') {
+    editorStyle.color = color;
+  } else {
+    editorStyle.lineColors[Number(colorTarget)] = color;
+  }
   syncEditorStyleControls();
 }
+
+function setColorTarget(target) {
+  colorTarget = target;
+  syncEditorStyleControls();
+}
+
+stampColorTargetGroup.addEventListener('click', (e) => {
+  const btn = e.target.closest('.style-chip');
+  if (!btn) return;
+  setColorTarget(btn.dataset.target);
+});
+
+stampLineInputs.forEach((inp, idx) => {
+  inp.addEventListener('focus', () => setColorTarget(String(idx)));
+});
+
+linesGrid.addEventListener('click', (e) => {
+  const btn = e.target.closest('.line-btn');
+  if (!btn) return;
+  const idx = Number(btn.dataset.line);
+  if (btn.classList.contains('line-bold')) {
+    editorStyle.lineBold[idx] = editorStyle.lineBold[idx] === false;
+  } else {
+    const step = Number(btn.dataset.step) * LINE_SCALE_STEP;
+    const next = Math.round(((editorStyle.lineScale[idx] || 1) + step) * 10) / 10;
+    editorStyle.lineScale[idx] = Math.max(LINE_SCALE_MIN, Math.min(LINE_SCALE_MAX, next));
+  }
+  syncEditorStyleControls();
+});
 
 stampColorGroup.addEventListener('click', (e) => {
   const btn = e.target.closest('.color-swatch');
@@ -828,7 +918,8 @@ stampCustomColor.addEventListener('input', () => setEditorMainColor(stampCustomC
 stampLineColorInputs.forEach((inp, idx) => {
   inp.addEventListener('input', () => {
     editorStyle.lineColors[idx] = inp.value;
-    updateStampPreview();
+    colorTarget = String(idx);
+    syncEditorStyleControls();
   });
 });
 
@@ -1005,6 +1096,10 @@ document.addEventListener('keydown', (e) => {
 
   if (e.key === 'Escape') {
     if (stampModal.classList.contains('open')) {
+      if (isTypingField) {
+        target.blur();
+        return;
+      }
       closeStampModal();
       return;
     }

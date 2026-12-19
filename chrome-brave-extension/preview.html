@@ -509,7 +509,7 @@
     }
     .lines-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
       gap: 7px;
       margin-bottom: 12px;
     }
@@ -527,6 +527,32 @@
       border-radius: 7px;
       background: #FFFFFF;
       cursor: pointer;
+    }
+    .line-btn {
+      flex: 0 0 auto;
+      min-width: 30px;
+      height: 30px;
+      border: 1px solid #CBD5E1;
+      border-radius: 7px;
+      background: #F8FAFC;
+      color: #334155;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 6px;
+    }
+    .line-btn.line-bold { font-weight: 400; font-family: Georgia, serif; font-size: 14px; }
+    .line-btn.line-bold.active {
+      background: #1B3A6B;
+      color: #FFE033;
+      border-color: #1B3A6B;
+      font-weight: 900;
+    }
+    .line-scale {
+      flex: 0 0 38px;
+      font-size: 11px;
+      color: #64748B;
+      text-align: center;
     }
     .custom-color {
       position: relative;
@@ -799,16 +825,27 @@
         <button type="button" class="btn-modal-close" id="btnCloseStampModal" aria-label="סגור">✕</button>
       </div>
       <div class="modal-body">
-        <label class="field-label">טקסט החותמת (עד 4 שורות, צבע נפרד לכל שורה):</label>
+        <label class="field-label">טקסט החותמת (עד 4 שורות — לכל שורה צבע, מודגש וגודל משלה):</label>
         <div class="lines-grid">
-          <div class="line-row"><input type="text" id="stampLine1" maxlength="40" placeholder="שורה 1 (למשל: אושר לתשלום)" /><input type="color" class="line-color" id="stampLineColor1" value="#B91C1C" title="צבע שורה 1" /></div>
-          <div class="line-row"><input type="text" id="stampLine2" maxlength="40" placeholder="שורה 2 (למשל: רובי דביר)" /><input type="color" class="line-color" id="stampLineColor2" value="#B91C1C" title="צבע שורה 2" /></div>
-          <div class="line-row"><input type="text" id="stampLine3" maxlength="40" placeholder="שורה 3 (אופציונלי — תאריך)" /><input type="color" class="line-color" id="stampLineColor3" value="#B91C1C" title="צבע שורה 3" /></div>
-          <div class="line-row"><input type="text" id="stampLine4" maxlength="40" placeholder="שורה 4 (אופציונלי)" /><input type="color" class="line-color" id="stampLineColor4" value="#B91C1C" title="צבע שורה 4" /></div>
+          <div class="line-row"><input type="text" id="stampLine1" maxlength="40" placeholder="שורה 1 (למשל: אושר לתשלום)" /><input type="color" class="line-color" id="stampLineColor1" value="#B91C1C" title="צבע שורה 1" /><button type="button" class="line-btn line-bold active" data-line="0" title="מודגש / רגיל (שורה 1)">B</button><button type="button" class="line-btn" data-line="0" data-step="-1" title="הקטן גופן (שורה 1)">A−</button><button type="button" class="line-btn" data-line="0" data-step="1" title="הגדל גופן (שורה 1)">A+</button><span class="line-scale" id="stampLineScale1">100%</span></div>
+          <div class="line-row"><input type="text" id="stampLine2" maxlength="40" placeholder="שורה 2 (למשל: רובי דביר)" /><input type="color" class="line-color" id="stampLineColor2" value="#B91C1C" title="צבע שורה 2" /><button type="button" class="line-btn line-bold active" data-line="1" title="מודגש / רגיל (שורה 2)">B</button><button type="button" class="line-btn" data-line="1" data-step="-1" title="הקטן גופן (שורה 2)">A−</button><button type="button" class="line-btn" data-line="1" data-step="1" title="הגדל גופן (שורה 2)">A+</button><span class="line-scale" id="stampLineScale2">100%</span></div>
+          <div class="line-row"><input type="text" id="stampLine3" maxlength="40" placeholder="שורה 3 (אופציונלי — תאריך)" /><input type="color" class="line-color" id="stampLineColor3" value="#B91C1C" title="צבע שורה 3" /><button type="button" class="line-btn line-bold active" data-line="2" title="מודגש / רגיל (שורה 3)">B</button><button type="button" class="line-btn" data-line="2" data-step="-1" title="הקטן גופן (שורה 3)">A−</button><button type="button" class="line-btn" data-line="2" data-step="1" title="הגדל גופן (שורה 3)">A+</button><span class="line-scale" id="stampLineScale3">100%</span></div>
+          <div class="line-row"><input type="text" id="stampLine4" maxlength="40" placeholder="שורה 4 (אופציונלי)" /><input type="color" class="line-color" id="stampLineColor4" value="#B91C1C" title="צבע שורה 4" /><button type="button" class="line-btn line-bold active" data-line="3" title="מודגש / רגיל (שורה 4)">B</button><button type="button" class="line-btn" data-line="3" data-step="-1" title="הקטן גופן (שורה 4)">A−</button><button type="button" class="line-btn" data-line="3" data-step="1" title="הגדל גופן (שורה 4)">A+</button><span class="line-scale" id="stampLineScale4">100%</span></div>
         </div>
 
         <div class="style-row">
-          <span class="field-label" style="margin:0;">צבע (מסגרת וכל השורות):</span>
+          <span class="field-label" style="margin:0;">החל צבע על:</span>
+          <div class="chip-group" id="stampColorTargetGroup">
+            <button type="button" class="style-chip active" data-target="all">הכול</button>
+            <button type="button" class="style-chip" data-target="frame">מסגרת</button>
+            <button type="button" class="style-chip" data-target="0">שורה 1</button>
+            <button type="button" class="style-chip" data-target="1">שורה 2</button>
+            <button type="button" class="style-chip" data-target="2">שורה 3</button>
+            <button type="button" class="style-chip" data-target="3">שורה 4</button>
+          </div>
+        </div>
+        <div class="style-row">
+          <span class="field-label" style="margin:0;">צבע:</span>
           <div class="swatch-group" id="stampColorGroup">
             <button type="button" class="color-swatch active" data-color="#B91C1C" style="background:#B91C1C;" title="אדום"></button>
             <button type="button" class="color-swatch" data-color="#1B3A6B" style="background:#1B3A6B;" title="כחול כהה"></button>
