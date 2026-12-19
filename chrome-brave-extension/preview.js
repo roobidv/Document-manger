@@ -38,7 +38,17 @@ function updateStatsPill() {
 function persistDoc() {
   if (!currentDoc || typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return;
   currentDoc.cleanedHtml = docBody.innerHTML;
-  chrome.storage.local.set({ lastCleanedDoc: currentDoc });
+  const docSnapshot = { ...currentDoc };
+  chrome.storage.local.get('lastCleanedDoc', ({ lastCleanedDoc }) => {
+    const isSameDoc =
+      !lastCleanedDoc ||
+      (docSnapshot.docId && lastCleanedDoc.docId
+        ? lastCleanedDoc.docId === docSnapshot.docId
+        : lastCleanedDoc.sourceUrl === docSnapshot.sourceUrl && lastCleanedDoc.title === docSnapshot.title);
+    if (isSameDoc) {
+      chrome.storage.local.set({ lastCleanedDoc: docSnapshot });
+    }
+  });
 }
 
 function clearSelectedElement() {
