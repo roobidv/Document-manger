@@ -618,23 +618,6 @@ function renderPlacedStamps() {
 
     attachStampDrag(el, st);
     stampsLayer.appendChild(el);
-
-    const layerRect = stampsLayer.getBoundingClientRect();
-    if (layerRect.width > 0 && layerRect.height > 0) {
-      const halfW = el.offsetWidth / 2;
-      const halfH = el.offsetHeight / 2;
-      const minXPct = Math.min(50, (halfW / layerRect.width) * 100);
-      const maxXPct = 100 - minXPct;
-      const clampedX = Math.max(minXPct, Math.min(maxXPct, st.xPct));
-      const rawY = typeof st.yPx === 'number' ? st.yPx : (st.yPct / 100) * layerRect.height;
-      const clampedY = Math.max(halfH, Math.min(Math.max(halfH, layerRect.height - halfH), rawY));
-      if (clampedX !== st.xPct || clampedY !== st.yPx) {
-        st.xPct = clampedX;
-        st.yPx = clampedY;
-        el.style.left = `${clampedX}%`;
-        el.style.top = `${clampedY}px`;
-      }
-    }
   });
 }
 
@@ -713,7 +696,7 @@ a4Page.addEventListener(
     const yPx = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
 
     pushUndoSnapshot();
-    placedStamps.push({
+    const newStamp = {
       id: `placed-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       lines: [...activeStampToPlace.lines],
       color: activeStampToPlace.color,
@@ -722,8 +705,20 @@ a4Page.addEventListener(
       angle: activeStampToPlace.angle,
       xPct,
       yPx
-    });
+    };
+    placedStamps.push(newStamp);
     renderPlacedStamps();
+    const placedEl = stampsLayer.querySelector(`[data-stamp-id="${newStamp.id}"]`);
+    if (placedEl && rect.width > 0 && rect.height > 0) {
+      const halfW = placedEl.offsetWidth / 2;
+      const halfH = placedEl.offsetHeight / 2;
+      const minXPct = Math.min(50, (halfW / rect.width) * 100);
+      const maxXPct = 100 - minXPct;
+      newStamp.xPct = Math.max(minXPct, Math.min(maxXPct, newStamp.xPct));
+      newStamp.yPx = Math.max(halfH, Math.min(Math.max(halfH, rect.height - halfH), newStamp.yPx));
+      placedEl.style.left = `${newStamp.xPct}%`;
+      placedEl.style.top = `${newStamp.yPx}px`;
+    }
     persistDoc();
     showUndoTooltip('החותמת הוצבה (ניתן לגרור או להוסיף עוד) • לביטול לחץ');
   },
