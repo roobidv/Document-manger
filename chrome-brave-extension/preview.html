@@ -58,6 +58,24 @@
       border-radius: 999px;
       font-size: 12px;
     }
+    .btn-stamp {
+      background: #6D28D9;
+      color: #FFFFFF;
+      border: 1px solid #8B5CF6;
+      border-radius: 10px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-stamp:hover { background: #5B21B6; }
+    .btn-stamp.placing {
+      background: #FFE033;
+      color: #102547;
+      border-color: #FFE033;
+      box-shadow: 0 0 0 3px rgba(255, 224, 51, 0.35);
+    }
     .density-btn {
       background: rgba(255, 255, 255, 0.12);
       color: #FFFFFF;
@@ -101,8 +119,85 @@
     }
     .btn-print:hover { background: #0F766E; }
 
+    /* Stamp Placement Banner */
+    .stamp-placement-banner {
+      display: none;
+      position: sticky;
+      top: 58px;
+      z-index: 95;
+      background: #5B21B6;
+      color: #FFFFFF;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+    }
+    .stamp-placement-banner.visible { display: flex; }
+    .btn-cancel-place {
+      background: #FFE033;
+      color: #102547;
+      border: none;
+      border-radius: 7px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Undo Tooltip / Toast */
+    .undo-tooltip {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #102547;
+      color: #FFFFFF;
+      border: 1px solid #FFE033;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 200;
+    }
+    .undo-tooltip.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .undo-tooltip kbd {
+      background: rgba(255, 224, 51, 0.2);
+      border: 1px solid #FFE033;
+      color: #FFE033;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn-toast-undo {
+      background: #FFE033;
+      color: #102547;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
     /* A4 Sheet */
     .a4-page {
+      position: relative;
       width: 210mm;
       max-width: calc(100% - 24px);
       min-height: 280mm;
@@ -111,6 +206,15 @@
       padding: 14mm;
       border-radius: 8px;
       box-shadow: 0 8px 28px rgba(15, 23, 42, 0.18);
+      display: flex;
+      flex-direction: column;
+    }
+    .a4-page.stamp-placement-mode {
+      cursor: crosshair;
+      box-shadow: 0 0 0 3px #8B5CF6, 0 8px 28px rgba(15, 23, 42, 0.18);
+    }
+    .a4-page.stamp-placement-mode * {
+      cursor: crosshair !important;
     }
     .copyright-bar {
       font-size: 9.5pt;
@@ -140,6 +244,7 @@
     .doc-body {
       color: #111827;
       text-align: justify;
+      flex: 1;
     }
     .doc-body h1, .doc-body h2, .doc-body h3, .doc-body h4 {
       color: #1B3A6B;
@@ -166,7 +271,7 @@
       cursor: pointer;
       transition: outline 0.12s ease, box-shadow 0.12s ease;
     }
-    .doc-body .selected-for-removal {
+    .selected-for-removal {
       outline: 3px solid #DC2626 !important;
       outline-offset: 2px;
       box-shadow: 0 0 0 5px rgba(220, 38, 38, 0.22);
@@ -188,6 +293,337 @@
       background: #F8FAFC;
     }
 
+    /* Bottom Source Footer with Live Link + Trash Button */
+    .doc-source-footer {
+      margin-top: 20px;
+      padding-top: 9px;
+      border-top: 1px solid #CBD5E1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 9pt;
+      color: #334155;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .doc-source-footer.hidden {
+      display: none;
+    }
+    .doc-source-text {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      word-break: break-all;
+    }
+    .doc-source-text strong {
+      color: #102547;
+      white-space: nowrap;
+    }
+    .doc-source-text a {
+      color: #1D4ED8;
+      text-decoration: underline;
+      direction: ltr;
+      unicode-bidi: embed;
+    }
+    .btn-trash-source {
+      flex-shrink: 0;
+      background: #F1F5F9;
+      color: #64748B;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-trash-source:hover {
+      background: #FEE2E2;
+      color: #DC2626;
+      border-color: #FCA5A5;
+    }
+
+    /* Stamps Overlay Layer */
+    .stamps-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      overflow: hidden;
+    }
+    .placed-stamp {
+      position: absolute;
+      pointer-events: auto;
+      cursor: move;
+      user-select: none;
+      transform-origin: center center;
+      text-align: center;
+      line-height: 1.25;
+      font-weight: 800;
+      white-space: pre-line;
+      background: rgba(255, 255, 255, 0.82);
+    }
+    .placed-stamp.shape-double {
+      border: 3px double currentColor;
+      border-radius: 4px;
+      padding: 6px 14px;
+    }
+    .placed-stamp.shape-rounded {
+      border: 2.5px solid currentColor;
+      border-radius: 12px;
+      padding: 6px 14px;
+    }
+    .placed-stamp.shape-oval {
+      border: 3px double currentColor;
+      border-radius: 999px;
+      padding: 10px 20px;
+    }
+    .placed-stamp.shape-plain {
+      border: none;
+      background: transparent;
+      padding: 4px 8px;
+    }
+    .placed-stamp.size-sm { font-size: 11px; }
+    .placed-stamp.size-md { font-size: 14px; }
+    .placed-stamp.size-lg { font-size: 18px; }
+    .stamp-delete-x {
+      position: absolute;
+      top: -10px;
+      left: -10px;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: 1.5px solid #FFFFFF;
+      background: #DC2626;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .placed-stamp:hover .stamp-delete-x,
+    .placed-stamp.selected-for-removal .stamp-delete-x {
+      display: inline-flex;
+    }
+
+    /* Stamp Designer Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 250;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #FFFFFF;
+      border-radius: 14px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+      border: 1px solid #CBD5E1;
+    }
+    .modal-header {
+      background: #102547;
+      color: #FFFFFF;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .btn-modal-close {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .modal-body {
+      padding: 14px 16px 16px;
+    }
+    .field-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1B3A6B;
+      margin: 0 0 6px;
+      display: block;
+    }
+    .lines-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .lines-grid input {
+      width: 100%;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .lines-grid input:focus {
+      outline: 2px solid #6D28D9;
+      border-color: #6D28D9;
+    }
+    .style-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .swatch-group, .chip-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .color-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 0 0 1px #94A3B8;
+      cursor: pointer;
+    }
+    .color-swatch.active {
+      box-shadow: 0 0 0 2.5px #102547;
+      transform: scale(1.1);
+    }
+    .style-chip {
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      color: #334155;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .style-chip.active {
+      background: #1B3A6B;
+      color: #FFE033;
+      border-color: #1B3A6B;
+    }
+    .stamp-preview-box {
+      background: #F8FAFC;
+      border: 1px dashed #CBD5E1;
+      border-radius: 10px;
+      min-height: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      margin: 10px 0 12px;
+    }
+    .stamp-preview-box .placed-stamp {
+      position: static;
+      cursor: default;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .btn-save-place {
+      flex: 1;
+      background: #6D28D9;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-save-place:hover { background: #5B21B6; }
+    .btn-save-only {
+      background: #E2E8F0;
+      color: #102547;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-save-only:hover { background: #CBD5E1; }
+    .saved-stamps-section {
+      border-top: 1px solid #E2E8F0;
+      padding-top: 10px;
+    }
+    .saved-stamps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 185px;
+      overflow-y: auto;
+    }
+    .saved-stamp-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 9px;
+      padding: 7px 10px;
+    }
+    .saved-stamp-meta {
+      font-size: 12.5px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .saved-stamp-btns {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .btn-mini {
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #102547;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-mini.primary {
+      background: #0D9488;
+      color: #FFFFFF;
+      border-color: #0D9488;
+    }
+    .btn-mini.danger {
+      color: #DC2626;
+      border-color: #FECACA;
+    }
+
     /* Density Modes */
     .a4-page.density-compact .doc-title { font-size: 15pt; }
     .a4-page.density-compact .doc-body { font-size: 9.5pt; line-height: 1.4; }
@@ -203,8 +639,15 @@
 
     @media print {
       body { background: #FFFFFF; }
-      .toolbar { display: none !important; }
-      .doc-body .selected-for-removal {
+      .toolbar,
+      .stamp-placement-banner,
+      .undo-tooltip,
+      .modal-backdrop,
+      .btn-trash-source,
+      .stamp-delete-x {
+        display: none !important;
+      }
+      .selected-for-removal {
         outline: none !important;
         box-shadow: none !important;
       }
@@ -228,12 +671,18 @@
     </div>
     <div class="toolbar-controls">
       <span class="stats-pill" id="statsPill">טוען...</span>
+      <button type="button" class="btn-stamp" id="btnStamp" title="צור ועצב חותמת (עד 4 שורות) והצב אותה בכל מקום בדף">חותמת</button>
       <button type="button" class="density-btn" data-density="compact">צפוף</button>
       <button type="button" class="density-btn" data-density="balanced">מאוזן</button>
       <button type="button" class="density-btn" data-density="comfortable">מרווח</button>
-      <button type="button" class="btn-remove" id="btnRemoveSelected" disabled title="סמן טקסט או לחץ על תמונה בדף ולחץ כדי לסלק">סלק מסומן</button>
+      <button type="button" class="btn-remove" id="btnRemoveSelected" disabled title="סמן טקסט או לחץ על תמונה/חותמת לסילוק (ביטול פעולה אחרונה: Ctrl+Z)">סלק מסומן</button>
       <button type="button" class="btn-print" id="btnPrintPdf">שמור כ-PDF</button>
     </div>
+  </div>
+
+  <div class="stamp-placement-banner" id="stampPlacementBanner">
+    <span>מצב הצבת חותמת — לחץ בכל מקום בדף למיקום החותמת (ניתן להציב יותר מאחת • Esc לסיום)</span>
+    <button type="button" class="btn-cancel-place" id="btnCancelPlace">סיום הצבה</button>
   </div>
 
   <main class="a4-page density-balanced" id="a4Page">
@@ -241,7 +690,100 @@
     <h1 class="doc-title" id="docTitle">טוען מסמך...</h1>
     <div class="doc-meta" id="docMeta"></div>
     <article class="doc-body" id="docBody"></article>
+
+    <footer class="doc-source-footer" id="docSourceFooter">
+      <div class="doc-source-text">
+        <strong>מקור המידע:</strong>
+        <a id="docSourceLink" href="#" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+      <button type="button" class="btn-trash-source" id="btnHideSource" title="הסתר את מקור המידע לפני השמירה (ביטול: Ctrl+Z)" aria-label="הסתר את מקור המידע">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6"></path>
+          <path d="M14 11v6"></path>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+      </button>
+    </footer>
+
+    <div class="stamps-layer" id="stampsLayer"></div>
   </main>
+
+  <div class="undo-tooltip" id="undoTooltip" role="status" aria-live="polite">
+    <span id="undoTooltipMsg">הפריט הוסר • לביטול הפעולה האחרונה לחץ</span>
+    <kbd dir="ltr">Ctrl+Z</kbd>
+    <button type="button" class="btn-toast-undo" id="btnToastUndo">בטל</button>
+  </div>
+
+  <div class="modal-backdrop" id="stampModal" role="dialog" aria-modal="true" aria-labelledby="stampModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="stampModalTitle">עיצוב והצבת חותמת (עד 4 שורות)</h2>
+        <button type="button" class="btn-modal-close" id="btnCloseStampModal" aria-label="סגור">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">טקסט החותמת (עד 4 שורות):</label>
+        <div class="lines-grid">
+          <input type="text" id="stampLine1" maxlength="40" placeholder="שורה 1 (למשל: אושר לתשלום)" />
+          <input type="text" id="stampLine2" maxlength="40" placeholder="שורה 2 (למשל: רובי דביר)" />
+          <input type="text" id="stampLine3" maxlength="40" placeholder="שורה 3 (אופציונלי — תאריך)" />
+          <input type="text" id="stampLine4" maxlength="40" placeholder="שורה 4 (אופציונלי)" />
+        </div>
+
+        <div class="style-row">
+          <span class="field-label" style="margin:0;">צבע:</span>
+          <div class="swatch-group" id="stampColorGroup">
+            <button type="button" class="color-swatch active" data-color="#B91C1C" style="background:#B91C1C;" title="אדום"></button>
+            <button type="button" class="color-swatch" data-color="#1B3A6B" style="background:#1B3A6B;" title="כחול כהה"></button>
+            <button type="button" class="color-swatch" data-color="#0F766E" style="background:#0F766E;" title="ירוק"></button>
+            <button type="button" class="color-swatch" data-color="#111827" style="background:#111827;" title="שחור"></button>
+            <button type="button" class="color-swatch" data-color="#6D28D9" style="background:#6D28D9;" title="סגול"></button>
+          </div>
+        </div>
+
+        <div class="style-row">
+          <span class="field-label" style="margin:0;">מסגרת:</span>
+          <div class="chip-group" id="stampShapeGroup">
+            <button type="button" class="style-chip active" data-shape="double">כפולה</button>
+            <button type="button" class="style-chip" data-shape="rounded">מעוגלת</button>
+            <button type="button" class="style-chip" data-shape="oval">אליפסה</button>
+            <button type="button" class="style-chip" data-shape="plain">ללא</button>
+          </div>
+        </div>
+
+        <div class="style-row">
+          <span class="field-label" style="margin:0;">גודל:</span>
+          <div class="chip-group" id="stampSizeGroup">
+            <button type="button" class="style-chip" data-size="sm">קטן</button>
+            <button type="button" class="style-chip active" data-size="md">בינוני</button>
+            <button type="button" class="style-chip" data-size="lg">גדול</button>
+          </div>
+          <span class="field-label" style="margin:0 8px 0 0;">זווית:</span>
+          <div class="chip-group" id="stampAngleGroup">
+            <button type="button" class="style-chip" data-angle="-12">-12°</button>
+            <button type="button" class="style-chip active" data-angle="-6">-6°</button>
+            <button type="button" class="style-chip" data-angle="0">0°</button>
+            <button type="button" class="style-chip" data-angle="6">+6°</button>
+          </div>
+        </div>
+
+        <div class="stamp-preview-box">
+          <div id="stampLivePreview" class="placed-stamp shape-double size-md" style="color:#B91C1C; transform:rotate(-6deg);">אושר לתשלום</div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-save-place" id="btnSaveAndPlaceStamp">שמור והצב בדף</button>
+          <button type="button" class="btn-save-only" id="btnSaveStampOnly">שמור לרשימה</button>
+        </div>
+
+        <div class="saved-stamps-section">
+          <span class="field-label">החותמות השמורות שלי (לחיצה להצבה בדף):</span>
+          <div class="saved-stamps-list" id="savedStampsList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="preview.js"></script>
 </body>
