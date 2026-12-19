@@ -95,6 +95,7 @@ let lastEditInputAt = 0;
 let editPersistTimer = null;
 const EDIT_BURST_GAP_MS = 1200;
 let sourceHidden = false;
+let metaHidden = false;
 let placedStamps = [];
 let savedStamps = [];
 let activeStampToPlace = null;
@@ -233,6 +234,7 @@ function updateStatsPill() {
 
 function renderSourceVisibility() {
   if (!currentDoc) return;
+  docMeta.classList.toggle('hidden', metaHidden);
   const hasUrl = Boolean(currentDoc.sourceUrl);
   if (sourceHidden || !hasUrl) {
     docSourceFooter.classList.add('hidden');
@@ -251,6 +253,7 @@ function persistDoc() {
   const editedTitle = docTitle.textContent.replace(/\s+/g, ' ').trim();
   if (editedTitle) currentDoc.title = editedTitle;
   currentDoc.sourceHidden = sourceHidden;
+  currentDoc.metaHidden = metaHidden;
   currentDoc.placedStamps = cloneStamps(placedStamps);
   const docSnapshot = { ...currentDoc };
   chrome.storage.local.get('lastCleanedDoc', ({ lastCleanedDoc }) => {
@@ -320,6 +323,7 @@ function pushUndoSnapshot() {
     html: docBody.innerHTML,
     removedCount: currentDoc.removedCount || 0,
     sourceHidden,
+    metaHidden,
     placedStamps: cloneStamps(placedStamps)
   });
   if (undoStack.length > MAX_UNDO) {
@@ -363,6 +367,14 @@ function getActiveBodyRange() {
   return clamped.collapsed ? null : clamped;
 }
 
+function metaIsTargeted() {
+  if (metaHidden) return false;
+  if (selectedElement === docMeta) return true;
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return false;
+  return sel.getRangeAt(0).intersectsNode(docMeta);
+}
+
 function updateRemoveButtonState() {
   if (isPrinting || !currentDoc) {
     btnRemoveSelected.disabled = true;
@@ -376,7 +388,7 @@ function updateRemoveButtonState() {
   } else {
     savedRange = null;
   }
-  btnRemoveSelected.disabled = !(hasImg || hasStamp || Boolean(activeRange));
+  btnRemoveSelected.disabled = !(hasImg || hasStamp || Boolean(activeRange) || metaIsTargeted());
   fmtButtons.forEach((b) => {
     b.disabled = !activeRange;
   });
@@ -478,8 +490,9 @@ function removeSelectedContent() {
   const hasStamp = Boolean(selectedStampId && placedStamps.some((s) => s.id === selectedStampId));
   const hasImg = Boolean(selectedElement && docBody.contains(selectedElement));
   const range = getActiveBodyRange() || (savedRange && docBody.contains(savedRange.commonAncestorContainer) ? savedRange : null);
+  const hasMeta = metaIsTargeted();
 
-  if (!hasStamp && !hasImg && !range) {
+  if (!hasStamp && !hasImg && !range && !hasMeta) {
     updateRemoveButtonState();
     return;
   }
@@ -496,6 +509,12 @@ function removeSelectedContent() {
     return;
   }
 
+  if (hasMeta) {
+    metaHidden = true;
+    docMeta.classList.remove('selected-for-removal');
+    if (selectedElement === docMeta) selectedElement = null;
+    renderSourceVisibility();
+  }
   if (hasImg) {
     selectedElement.classList.remove('selected-for-removal');
     selectedElement.remove();
@@ -538,6 +557,7 @@ function undoLastAction() {
   });
   currentDoc.removedCount = prev.removedCount;
   sourceHidden = Boolean(prev.sourceHidden);
+  metaHidden = Boolean(prev.metaHidden);
   placedStamps = cloneStamps(prev.placedStamps);
 
   renderSourceVisibility();
@@ -1367,9 +1387,22 @@ docBody.addEventListener('click', (e) => {
   updateRemoveButtonState();
 });
 
+docMeta.addEventListener('click', (e) => {
+  if (activeStampToPlace || textEditMode) return;
+  const sel = window.getSelection();
+  if (sel && !sel.isCollapsed) return;
+  const wasSelected = selectedElement === docMeta;
+  clearSelectionState();
+  if (!wasSelected) {
+    selectedElement = docMeta;
+    docMeta.classList.add('selected-for-removal');
+  }
+  updateRemoveButtonState();
+});
+
 document.addEventListener('click', (e) => {
   if (e.target === btnRemoveSelected || btnRemoveSelected.contains(e.target)) return;
-  if (docBody.contains(e.target) || stampsLayer.contains(e.target)) return;
+  if (docBody.contains(e.target) || stampsLayer.contains(e.target) || docMeta.contains(e.target)) return;
   if (selectedElement || selectedStampId) {
     clearSelectionState();
     updateRemoveButtonState();
@@ -1814,12 +1847,14 @@ chrome.storage.local.get(['lastCleanedDoc', 'savedStamps', 'lastUsedStamp'], ({ 
   currentDoc = { ...lastCleanedDoc };
   if (!currentDoc.originalTitle) currentDoc.originalTitle = currentDoc.title;
   sourceHidden = Boolean(currentDoc.sourceHidden);
+  metaHidden = Boolean(currentDoc.metaHidden);
   placedStamps = cloneStamps(currentDoc.placedStamps);
 
   a4Page.setAttribute('dir', currentDoc.dir || 'rtl');
   docTitle.textContent = currentDoc.title;
   document.title = suggestedPdfFileName();
   docBody.innerHTML = currentDoc.cleanedHtml;
+  docBody.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
 
   const opts = currentDoc.options || {};
   copyrightBar.style.display = opts.includeCopyright === false ? 'none' : 'block';

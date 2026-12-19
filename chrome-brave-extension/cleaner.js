@@ -220,6 +220,10 @@
       el.removeAttribute('id');
       el.removeAttribute('onclick');
       el.removeAttribute('onload');
+      el.removeAttribute('contenteditable');
+      el.removeAttribute('spellcheck');
+      el.removeAttribute('tabindex');
+      el.removeAttribute('draggable');
     });
 
     for (let pass = 0; pass < 2; pass++) {
