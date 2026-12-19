@@ -33,6 +33,17 @@
     }
   }
 
+  // Talkbacks are often <article> elements too (e.g. ynet "ArticleComment2026"), so they must never be picked as the main content.
+  const COMMENT_PATTERN = /(comment(?!ary)|talkback|disqus)/i;
+
+  function isInsideComments(el, stop) {
+    for (let e = el; e && e !== stop; e = e.parentElement) {
+      const meta = `${e.id || ''} ${typeof e.className === 'string' ? e.className : ''}`;
+      if (COMMENT_PATTERN.test(meta)) return true;
+    }
+    return false;
+  }
+
   function pickMainRoot(clonedBody) {
     const preferred = [
       'article',
@@ -52,6 +63,7 @@
       let best = null;
       let bestLen = 0;
       for (const el of candidates) {
+        if (isInsideComments(el, clonedBody)) continue;
         const len = (el.textContent || '').trim().length;
         if (len > bestLen) {
           bestLen = len;
@@ -68,6 +80,7 @@
     let bestScore = 0;
     const containers = clonedBody.querySelectorAll('div, section');
     for (const el of containers) {
+      if (isInsideComments(el, clonedBody)) continue;
       const paragraphs = el.querySelectorAll('p');
       if (paragraphs.length < 2) continue;
       let pLen = 0;
