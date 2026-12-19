@@ -73,6 +73,22 @@
       color: #102547;
       border-color: #FFE033;
     }
+    .btn-remove {
+      background: #DC2626;
+      color: #FFFFFF;
+      border: 1px solid #EF4444;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-remove:hover:not(:disabled) { background: #B91C1C; }
+    .btn-remove:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
     .btn-print {
       background: #0D9488;
       color: #FFFFFF;
@@ -147,6 +163,13 @@
       border-radius: 6px;
       page-break-inside: avoid;
       break-inside: avoid;
+      cursor: pointer;
+      transition: outline 0.12s ease, box-shadow 0.12s ease;
+    }
+    .doc-body .selected-for-removal {
+      outline: 3px solid #DC2626 !important;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 5px rgba(220, 38, 38, 0.22);
     }
     .doc-body table {
       width: 100%;
@@ -181,6 +204,10 @@
     @media print {
       body { background: #FFFFFF; }
       .toolbar { display: none !important; }
+      .doc-body .selected-for-removal {
+        outline: none !important;
+        box-shadow: none !important;
+      }
       .a4-page {
         width: 100%;
         max-width: 100%;
@@ -204,6 +231,7 @@
       <button type="button" class="density-btn" data-density="compact">צפוף</button>
       <button type="button" class="density-btn" data-density="balanced">מאוזן</button>
       <button type="button" class="density-btn" data-density="comfortable">מרווח</button>
+      <button type="button" class="btn-remove" id="btnRemoveSelected" disabled title="סמן טקסט או לחץ על תמונה בדף ולחץ כדי לסלק">סלק מסומן</button>
       <button type="button" class="btn-print" id="btnPrintPdf">שמור כ-PDF</button>
     </div>
   </div>
