@@ -498,6 +498,7 @@ function openStampModal() {
 }
 
 function closeStampModal() {
+  editingStampId = null;
   stampModal.classList.remove('open');
 }
 
