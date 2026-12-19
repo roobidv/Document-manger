@@ -7,7 +7,7 @@
   <style>
     @page {
       size: A4 portrait;
-      margin: 12mm;
+      margin: 12mm 14mm;
     }
     * { box-sizing: border-box; }
     body {
@@ -70,6 +70,27 @@
       transition: background 0.15s ease, box-shadow 0.15s ease;
     }
     .btn-stamp:hover { background: #5B21B6; }
+    .stamp-split { display: inline-flex; }
+    .stamp-split .btn-stamp:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
+    .stamp-split .btn-stamp-menu {
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
+      border-inline-start: 1px solid rgba(255, 255, 255, 0.4);
+      padding-inline: 8px;
+    }
+    .placed-stamp.stamp-ghost {
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 16;
+      outline: 2px dashed #8B5CF6;
+      outline-offset: 3px;
+    }
+    .doc-title.editing {
+      outline: 2px dashed #F59E0B;
+      outline-offset: 4px;
+      border-radius: 4px;
+      cursor: text;
+    }
     .btn-stamp.placing {
       background: #FFE033;
       color: #102547;
@@ -304,7 +325,7 @@
     .a4-page {
       position: relative;
       width: 210mm;
-      max-width: calc(100% - 24px);
+      max-width: none;
       min-height: 280mm;
       margin: 18px auto 36px;
       background: #FFFFFF;
@@ -867,7 +888,8 @@
       .stamps-layer {
         inset: 0;
       }
-      .doc-body.editing { outline: none !important; }
+      .doc-body.editing, .doc-title.editing { outline: none !important; }
+      .stamp-ghost { display: none !important; }
       .doc-body, .doc-body * {
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
@@ -883,7 +905,10 @@
     </div>
     <div class="toolbar-controls">
       <span class="stats-pill" id="statsPill">טוען...</span>
-      <button type="button" class="btn-stamp" id="btnStamp" title="צור ועצב חותמת (עד 4 שורות) והצב אותה בכל מקום בדף">חותמת</button>
+      <div class="stamp-split">
+        <button type="button" class="btn-stamp" id="btnStamp" title="הטבע את החותמת האחרונה — לחץ בדף במקום הרצוי">חותמת</button>
+        <button type="button" class="btn-stamp btn-stamp-menu" id="btnStampMenu" title="בחר, ערוך או צור חותמת חדשה">▾</button>
+      </div>
       <button type="button" class="density-btn" data-density="compact">צפוף</button>
       <button type="button" class="density-btn" data-density="balanced">מאוזן</button>
       <button type="button" class="density-btn" data-density="comfortable">מרווח</button>
@@ -932,7 +957,8 @@
   </div>
 
   <div class="stamp-placement-banner" id="stampPlacementBanner">
-    <span>מצב הצבת חותמת — לחץ בכל מקום בדף למיקום החותמת (ניתן להציב יותר מאחת • Esc לסיום)</span>
+    <span>מצב הטבעה: <b id="placingName"></b> — לחץ בדף במקום הרצוי (אפשר כמה • Esc לסיום)</span>
+    <button type="button" class="btn-cancel-place" id="btnPlaceChange">החלף / ערוך חותמת</button>
     <button type="button" class="btn-cancel-place" id="btnCancelPlace">סיום הצבה</button>
   </div>
 

@@ -30,6 +30,9 @@ const densityBtns = Array.from(document.querySelectorAll('.density-btn'));
 
 const stampPlacementBanner = document.getElementById('stampPlacementBanner');
 const btnCancelPlace = document.getElementById('btnCancelPlace');
+const btnPlaceChange = document.getElementById('btnPlaceChange');
+const btnStampMenu = document.getElementById('btnStampMenu');
+const placingName = document.getElementById('placingName');
 
 const undoTooltip = document.getElementById('undoTooltip');
 const undoTooltipMsg = document.getElementById('undoTooltipMsg');
@@ -94,6 +97,9 @@ let sourceHidden = false;
 let placedStamps = [];
 let savedStamps = [];
 let activeStampToPlace = null;
+let lastUsedStamp = null;
+let stampGhostEl = null;
+let stampEditorBaseline = '';
 let editingStampId = null;
 let stampImageLoadSeq = 0;
 let suppressNextPlacementClick = false;
@@ -241,6 +247,8 @@ function renderSourceVisibility() {
 function persistDoc() {
   if (!currentDoc || typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return;
   currentDoc.cleanedHtml = docBody.innerHTML;
+  const editedTitle = docTitle.textContent.replace(/\s+/g, ' ').trim();
+  if (editedTitle) currentDoc.title = editedTitle;
   currentDoc.sourceHidden = sourceHidden;
   currentDoc.placedStamps = cloneStamps(placedStamps);
   const docSnapshot = { ...currentDoc };
@@ -249,7 +257,8 @@ function persistDoc() {
       !lastCleanedDoc ||
       (docSnapshot.docId && lastCleanedDoc.docId
         ? lastCleanedDoc.docId === docSnapshot.docId
-        : lastCleanedDoc.sourceUrl === docSnapshot.sourceUrl && lastCleanedDoc.title === docSnapshot.title);
+        : lastCleanedDoc.sourceUrl === docSnapshot.sourceUrl &&
+          (lastCleanedDoc.originalTitle || lastCleanedDoc.title) === docSnapshot.originalTitle);
     if (isSameDoc) {
       chrome.storage.local.set({ lastCleanedDoc: docSnapshot }, () => {
         if (chrome.runtime && chrome.runtime.lastError) {
@@ -306,6 +315,7 @@ function pushUndoSnapshot() {
   }
   editBurstOpen = false;
   undoStack.push({
+    title: docTitle.textContent,
     html: docBody.innerHTML,
     removedCount: currentDoc.removedCount || 0,
     sourceHidden,
@@ -517,6 +527,11 @@ function undoLastAction() {
   savedRange = null;
 
   docBody.innerHTML = prev.html;
+  if (typeof prev.title === 'string') {
+    docTitle.textContent = prev.title;
+    currentDoc.title = prev.title;
+    document.title = suggestedPdfFileName();
+  }
   docBody.querySelectorAll('.selected-for-removal').forEach((el) => {
     el.classList.remove('selected-for-removal');
   });
@@ -636,6 +651,7 @@ function loadStampIntoEditor(stamp) {
     : defaultEditorStyle();
   colorTarget = 'all';
   syncEditorStyleControls();
+  markStampEditorClean();
 }
 
 function renderSavedStampsList() {
@@ -725,6 +741,7 @@ function saveCurrentEditorStamp() {
     textPos: editorStyle.textPos
   };
   editingStampId = null;
+  markStampEditorClean();
   updateSavedStampsStorage((list) => {
     const idx = list.findIndex((s) => s.id === stampObj.id);
     if (idx >= 0) {
@@ -744,6 +761,7 @@ function openStampModal() {
   stampModal.classList.add('open');
   stampLineInputs[0].focus();
   setColorTarget('all');
+  markStampEditorClean();
 }
 
 function closeStampModal() {
@@ -759,6 +777,16 @@ function setTextEditMode(on) {
   btnEditText.classList.toggle('active', on);
   btnEditText.textContent = on ? 'סיים עריכה' : 'ערוך טקסט';
   docBody.classList.toggle('editing', on);
+  docTitle.classList.toggle('editing', on);
+  if (on) {
+    docTitle.contentEditable = 'true';
+    docTitle.spellcheck = false;
+  } else {
+    docTitle.removeAttribute('contenteditable');
+    const cleanTitle = docTitle.textContent.replace(/\s+/g, ' ').trim();
+    docTitle.textContent = cleanTitle || (currentDoc && currentDoc.title) || '';
+    document.title = suggestedPdfFileName();
+  }
   if (on) {
     clearSelectionState();
     docBody.contentEditable = 'true';
@@ -782,6 +810,15 @@ function setTextEditMode(on) {
 function enterPlacementMode(stamp) {
   if (textEditMode) setTextEditMode(false);
   activeStampToPlace = cloneStamp(stamp);
+  lastUsedStamp = cloneStamp(stamp);
+  delete lastUsedStamp.xPct;
+  delete lastUsedStamp.yPx;
+  delete lastUsedStamp.yPct;
+  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+    chrome.storage.local.set({ lastUsedStamp });
+  }
+  placingName.textContent = (stamp.lines || []).join(' • ') || 'חותמת תמונה';
+  createStampGhost();
   clearSelectionState();
   const sel = window.getSelection();
   if (sel) sel.removeAllRanges();
@@ -791,7 +828,68 @@ function enterPlacementMode(stamp) {
   updateRemoveButtonState();
 }
 
+function createStampGhost() {
+  removeStampGhost();
+  const st = activeStampToPlace;
+  const el = document.createElement('div');
+  el.className = `placed-stamp stamp-ghost shape-${st.shape || 'double'} size-${st.size || 'md'}`;
+  el.style.color = st.color || DEFAULT_STAMP_COLOR;
+  el.style.transform = `translate(-50%, -50%) rotate(${Number(st.angle || 0)}deg)`;
+  buildStampContent(el, st);
+  a4Page.appendChild(el);
+  stampGhostEl = el;
+  const pageRect = a4Page.getBoundingClientRect();
+  const visTop = Math.max(pageRect.top, 0);
+  const visBottom = Math.min(pageRect.bottom, window.innerHeight);
+  moveStampGhost(pageRect.left + pageRect.width / 2, (visTop + visBottom) / 2);
+}
+
+function moveStampGhost(clientX, clientY) {
+  if (!stampGhostEl) return;
+  const pageRect = a4Page.getBoundingClientRect();
+  stampGhostEl.style.left = `${clientX - pageRect.left}px`;
+  stampGhostEl.style.top = `${clientY - pageRect.top}px`;
+  stampGhostEl.style.display = '';
+}
+
+function removeStampGhost() {
+  if (stampGhostEl) stampGhostEl.remove();
+  stampGhostEl = null;
+}
+
+function startStampingLastUsed() {
+  const st = lastUsedStamp || savedStamps[0];
+  if (st) {
+    enterPlacementMode(st);
+  } else {
+    openStampModal();
+  }
+}
+
+function editorSignature() {
+  return JSON.stringify({ lines: stampLineInputs.map((i) => i.value), style: editorStyle });
+}
+
+function markStampEditorClean() {
+  stampEditorBaseline = editorSignature();
+}
+
+function stampEditorHasUnsaved() {
+  if (!stampModal.classList.contains('open')) return false;
+  const hasContent = getEditorLines().length > 0 || Boolean(editorStyle.image);
+  return hasContent && editorSignature() !== stampEditorBaseline;
+}
+
+function requestCloseStampModal() {
+  if (stampEditorHasUnsaved()) {
+    const save = confirm('החותמת שעיצבת עדיין לא נשמרה.\n\nאישור — שמור אותה לרשימת החותמות וצא.\nביטול — צא בלי לשמור.');
+    if (save && !saveCurrentEditorStamp()) return;
+  }
+  closeStampModal();
+}
+
 function exitPlacementMode() {
+  removeStampGhost();
   activeStampToPlace = null;
   a4Page.classList.remove('stamp-placement-mode');
   stampPlacementBanner.classList.remove('visible');
@@ -929,12 +1027,42 @@ btnStamp.addEventListener('click', () => {
   if (activeStampToPlace) {
     exitPlacementMode();
   } else {
-    openStampModal();
+    startStampingLastUsed();
+  }
+});
+
+btnStampMenu.addEventListener('click', () => {
+  exitPlacementMode();
+  openStampModal();
+});
+
+btnPlaceChange.addEventListener('click', () => {
+  exitPlacementMode();
+  openStampModal();
+});
+
+a4Page.addEventListener('mousemove', (e) => {
+  if (activeStampToPlace) moveStampGhost(e.clientX, e.clientY);
+});
+
+a4Page.addEventListener('mouseleave', () => {
+  if (stampGhostEl) stampGhostEl.style.display = 'none';
+});
+
+window.addEventListener('beforeunload', (e) => {
+  if (editPersistTimer) {
+    clearTimeout(editPersistTimer);
+    editPersistTimer = null;
+    persistDoc();
+  }
+  if (activeStampToPlace || stampEditorHasUnsaved()) {
+    e.preventDefault();
+    e.returnValue = '';
   }
 });
 
 btnCancelPlace.addEventListener('click', exitPlacementMode);
-btnCloseStampModal.addEventListener('click', closeStampModal);
+btnCloseStampModal.addEventListener('click', requestCloseStampModal);
 let backdropPressStarted = false;
 stampModal.addEventListener('mousedown', (e) => {
   backdropPressStarted = e.target === stampModal;
@@ -942,7 +1070,7 @@ stampModal.addEventListener('mousedown', (e) => {
 stampModal.addEventListener('click', (e) => {
   const startedOnBackdrop = backdropPressStarted;
   backdropPressStarted = false;
-  if (e.target === stampModal && startedOnBackdrop) closeStampModal();
+  if (e.target === stampModal && startedOnBackdrop) requestCloseStampModal();
 });
 
 stampLineInputs.forEach((inp) => {
@@ -1137,7 +1265,7 @@ btnEditText.addEventListener('click', () => {
   setTextEditMode(!textEditMode);
 });
 
-docBody.addEventListener('beforeinput', (e) => {
+function onEditBeforeInput(e) {
   if (!textEditMode) return;
   if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') {
     e.preventDefault();
@@ -1150,6 +1278,28 @@ docBody.addEventListener('beforeinput', (e) => {
     editBurstOpen = true;
   }
   lastEditInputAt = now;
+}
+
+docBody.addEventListener('beforeinput', onEditBeforeInput);
+docTitle.addEventListener('beforeinput', onEditBeforeInput);
+
+docTitle.addEventListener('keydown', (e) => {
+  if (textEditMode && e.key === 'Enter') e.preventDefault();
+});
+
+docTitle.addEventListener('input', () => {
+  if (!textEditMode || !currentDoc) return;
+  currentDoc.title = docTitle.textContent.replace(/\s+/g, ' ').trim();
+  document.title = suggestedPdfFileName();
+  if (editPersistTimer) clearTimeout(editPersistTimer);
+  editPersistTimer = setTimeout(() => {
+    editPersistTimer = null;
+    persistDoc();
+  }, 500);
+});
+
+docTitle.addEventListener('mousedown', () => {
+  if (textEditMode) editBurstOpen = false;
 });
 
 docBody.addEventListener('input', () => {
@@ -1162,12 +1312,15 @@ docBody.addEventListener('input', () => {
   }, 500);
 });
 
-docBody.addEventListener('paste', (e) => {
+function onEditPaste(e) {
   if (!textEditMode) return;
   e.preventDefault();
-  const text = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
+  let text = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
+  if (e.currentTarget === docTitle) text = text.replace(/\s+/g, ' ');
   if (text) document.execCommand('insertText', false, text);
-});
+}
+docBody.addEventListener('paste', onEditPaste);
+docTitle.addEventListener('paste', onEditPaste);
 
 docBody.addEventListener('mousedown', () => {
   if (textEditMode) editBurstOpen = false;
@@ -1243,7 +1396,7 @@ document.addEventListener('keydown', (e) => {
         target.blur();
         return;
       }
-      closeStampModal();
+      requestCloseStampModal();
       return;
     }
     if (activeStampToPlace) {
@@ -1258,7 +1411,7 @@ document.addEventListener('keydown', (e) => {
     !e.altKey &&
     (e.code === 'KeyZ' || (e.key && (e.key.toLowerCase() === 'z' || e.key === 'ז')));
 
-  const isEditingDoc = textEditMode && target && docBody.contains(target);
+  const isEditingDoc = textEditMode && target && (docBody.contains(target) || docTitle.contains(target));
   if (isUndoKey && (!isTypingField || isEditingDoc)) {
     if (undoStack.length > 0) {
       e.preventDefault();
@@ -1550,6 +1703,13 @@ function suggestedPdfFileName() {
 }
 
 btnPrintPdf.addEventListener('click', () => {
+  if (activeStampToPlace) {
+    const go = confirm('מצב הטבעת חותמת עדיין פעיל.\n\nאישור — סיים את ההטבעה והמשך לשמירה (החותמות שכבר הוטבעו יישמרו במקומן).\nביטול — חזור להטבעה.');
+    if (!go) return;
+  }
+  if (stampEditorHasUnsaved()) {
+    requestCloseStampModal();
+  }
   exitPlacementMode();
   closeStampModal();
   clearSelectionState();
@@ -1595,7 +1755,8 @@ if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged)
   });
 }
 
-chrome.storage.local.get(['lastCleanedDoc', 'savedStamps'], ({ lastCleanedDoc, savedStamps: storedStamps }) => {
+chrome.storage.local.get(['lastCleanedDoc', 'savedStamps', 'lastUsedStamp'], ({ lastCleanedDoc, savedStamps: storedStamps, lastUsedStamp: storedLastUsed }) => {
+  if (storedLastUsed && typeof storedLastUsed === 'object') lastUsedStamp = cloneStamp(storedLastUsed);
   savedStamps = Array.isArray(storedStamps)
     ? cloneStamps(storedStamps)
     : cloneStamps(DEFAULT_SAVED_STAMPS);
@@ -1609,6 +1770,7 @@ chrome.storage.local.get(['lastCleanedDoc', 'savedStamps'], ({ lastCleanedDoc, s
   }
 
   currentDoc = { ...lastCleanedDoc };
+  if (!currentDoc.originalTitle) currentDoc.originalTitle = currentDoc.title;
   sourceHidden = Boolean(currentDoc.sourceHidden);
   placedStamps = cloneStamps(currentDoc.placedStamps);
 
