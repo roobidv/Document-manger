@@ -6,7 +6,7 @@
 
 הפרויקט כולל שני מוצרים משלימים באותו מאגר:
 1. **אפליקציית Android (`v1.3.0`)** — קלט מאתר אינטרנט, צילום דף וסריקת QR, ניקוי פרסומות, קטלוג חכם, שמירה ל-`Download`, פתיחה מיידית, תיוק ל-Dropbox, שיתוף בוואטסאפ ומדריך מובנה.
-2. **תוסף דפדפן ל-Google Chrome ו-Brave (`v1.0.0`)** — שמירת כל דף אינטרנט בדפדפן למסמך PDF נקי מפרסומות בעימוד A4 בלחיצה אחת.
+2. **תוסף דפדפן ל-Google Chrome ו-Brave (`v1.1.0`)** — שמירת כל דף אינטרנט בדפדפן למסמך PDF נקי מפרסומות בעימוד A4 בלחיצה אחת, כולל כפתור **"סלק מסומן"** לסילוק ידני של טקסט או תמונות מיותרות לפני השמירה.
 
 ---
 
@@ -16,8 +16,8 @@
   https://roobidv.github.io/Document-manger/
 - **הורדה ישירה של אפליקציית האנדרואיד (APK v1.3):**  
   https://roobidv.github.io/Document-manger/NihulMismachim_v1.3.apk
-- **הורדה ישירה של תוסף Chrome / Brave (ZIP v1.0):**  
-  https://roobidv.github.io/Document-manger/NihulMismachim_Chrome_Brave_Extension_v1.0.zip
+- **הורדה ישירה של תוסף Chrome / Brave (ZIP v1.1):**  
+  https://roobidv.github.io/Document-manger/NihulMismachim_Chrome_Brave_Extension_v1.1.zip
 
 ---
 
@@ -71,10 +71,10 @@ ANDROID_HOME=/path/to/android-sdk gradle testDebugUnitTest assembleRelease --no-
 ### איך זה עובד?
 1. לחיצה על סמל התוסף בסרגל הדפדפן פותחת חלונית בעברית (`popup.html`) עם בחירת צפיפות (`צפוף` / `מאוזן` / `מרווח`) ואפשרויות ניקוי (סילוק קישורים מיותרים, שמירת תמונות נקיות, כותרת זכויות יוצרים).
 2. `cleaner.js` פועל על עותק של הדף הפתוח (עובד גם באתרים הדורשים התחברות!), מסיר פרסומות, Taboola/Outbrain, חלונות עוגיות, ריבועים שחורים וקישורים מסיחים, ומחלץ את תוכן המאמר המרכזי.
-3. נפתחת לשונית תצוגה מקדימה נקייה (`preview.html`) בעימוד `@page { size: A4; }` עם כותרת זכויות היוצרים וכפתור **"שמור כ-PDF"** (שמפעיל את הדפסת ה-PDF המובנית של Chrome / Brave).
+3. נפתחת לשונית תצוגה מקדימה נקייה (`preview.html`) בעימוד `@page { size: A4; }` עם כותרת זכויות היוצרים, כפתור **"סלק מסומן"** (סימון טקסט או לחיצה על תמונה מיותרת לסילוק ועיצוב מחדש לפני השמירה, כולל `Ctrl+Z` לביטול) וכפתור **"שמור כ-PDF"** (שמפעיל את הדפסת ה-PDF המובנית של Chrome / Brave).
 
 ### התקנה ב-Google Chrome וב-Brave
-1. הורד וחלץ את הקובץ `NihulMismachim_Chrome_Brave_Extension_v1.0.zip` לתיקייה במחשב (או השתמש בתיקייה `chrome-brave-extension/` מהמאגר).
+1. הורד וחלץ את הקובץ `NihulMismachim_Chrome_Brave_Extension_v1.1.zip` לתיקייה במחשב (או השתמש בתיקייה `chrome-brave-extension/` מהמאגר).
 2. פתח בדפדפן:
    - ב-**Google Chrome**: `chrome://extensions`
    - ב-**Brave**: `brave://extensions`
@@ -91,7 +91,7 @@ Document-manger/
 ├── README.md                                       # תיעוד מלא של הפרויקט
 ├── index.html                                      # דף הורדה ציבורי (GitHub Pages) עם חלון אבטחה מאויר
 ├── NihulMismachim_v1.3.apk                         # קובץ התקנה חתום לאנדרואיד (v1.3.0)
-├── NihulMismachim_Chrome_Brave_Extension_v1.0.zip  # חבילת התוסף ל-Chrome ול-Brave
+├── NihulMismachim_Chrome_Brave_Extension_v1.1.zip  # חבילת התוסף ל-Chrome ול-Brave
 ├── chrome-brave-extension/                         # קוד המקור של תוסף הדפדפן (Manifest V3)
 │   ├── manifest.json
 │   ├── popup.html / popup.js
@@ -134,3 +134,4 @@ Document-manger/
 - **v1.2.0 (Android):** שינוי כפתור ראשי ל-"סדר וצור PDF" והוספת כפתור "שתף אפליקציה" בהגדרות (העתקה ללוח + פתיחת WhatsApp).
 - **v1.3.0 (Android):** הוספת כפתור ומסך "מדריך" (README) מובנה באפליקציה עם הסבר לכל כפתור ודוגמה חזותית של דף HTML לפני ואחרי הניקוי.
 - **Extension v1.0.0 (Chrome & Brave):** תוסף דפדפן Manifest V3 לשמירת דפי אינטרנט כ-PDF נקי מפרסומות בעימוד A4 + תיעוד מלא של הפרויקט.
+- **Extension v1.1.0 (Chrome & Brave):** הוספת כפתור **"סלק מסומן"** בתצוגה המקדימה (בין "מרווח" ל-"שמור כ-PDF") לסילוק טקסט, תמונות או רכיבים מיותרים ועיצוב מחדש של עמוד ה-A4 לפני השמירה ל-PDF (כולל ביטול ב-`Ctrl+Z`).

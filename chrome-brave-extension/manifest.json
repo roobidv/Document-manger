@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ניהול מסמכים — שמירה ל-PDF נקי מפרסומות",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "המרת דפי אינטרנט למסמך PDF נקי מפרסומות, ריבועים שחורים ולינקים מיותרים בעימוד A4 — תואם Chrome ו-Brave. נכתב על ידי רובי דביר (roobid@gmail.com).",
   "permissions": [
     "activeTab",

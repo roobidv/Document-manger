@@ -89,6 +89,7 @@ btnCleanPdf.addEventListener('click', async () => {
     await chrome.storage.local.set({
       lastCleanedDoc: {
         ...payload,
+        docId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         options
       }
     });
