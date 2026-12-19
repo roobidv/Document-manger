@@ -351,10 +351,12 @@
     /* Stamps Overlay Layer */
     .stamps-layer {
       position: absolute;
-      inset: 0;
+      top: 14mm;
+      right: 14mm;
+      bottom: 14mm;
+      left: 14mm;
       pointer-events: none;
       z-index: 15;
-      overflow: hidden;
     }
     .placed-stamp {
       position: absolute;
@@ -659,6 +661,9 @@
         padding: 0;
         border-radius: 0;
         box-shadow: none;
+      }
+      .stamps-layer {
+        inset: 0;
       }
     }
   </style>

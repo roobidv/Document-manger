@@ -526,11 +526,11 @@ function attachStampDrag(el, stampObj) {
     e.preventDefault();
     e.stopPropagation();
 
-    const rect = a4Page.getBoundingClientRect();
+    const rect = stampsLayer.getBoundingClientRect();
     const startX = e.clientX;
     const startY = e.clientY;
     const origXPct = stampObj.xPct;
-    const origYPct = stampObj.yPct;
+    const origYPx = typeof stampObj.yPx === 'number' ? stampObj.yPx : (stampObj.yPct / 100) * rect.height;
     let moved = false;
     let snapshotTaken = false;
 
@@ -545,12 +545,16 @@ function attachStampDrag(el, stampObj) {
         }
       }
       if (!moved) return;
-      const newX = Math.max(4, Math.min(96, origXPct + (dx / rect.width) * 100));
-      const newY = Math.max(2, Math.min(98, origYPct + (dy / rect.height) * 100));
+      const halfW = el.offsetWidth / 2;
+      const halfH = el.offsetHeight / 2;
+      const minXPct = rect.width > 0 ? Math.min(50, (halfW / rect.width) * 100) : 0;
+      const maxXPct = 100 - minXPct;
+      const newX = Math.max(minXPct, Math.min(maxXPct, origXPct + (dx / rect.width) * 100));
+      const newY = Math.max(halfH, Math.min(Math.max(halfH, rect.height - halfH), origYPx + dy));
       stampObj.xPct = newX;
-      stampObj.yPct = newY;
+      stampObj.yPx = newY;
       el.style.left = `${newX}%`;
-      el.style.top = `${newY}%`;
+      el.style.top = `${newY}px`;
     };
 
     const onUp = () => {
@@ -587,7 +591,7 @@ function renderPlacedStamps() {
     el.dataset.stampId = st.id;
     el.style.color = st.color || '#B91C1C';
     el.style.left = `${st.xPct}%`;
-    el.style.top = `${st.yPct}%`;
+    el.style.top = typeof st.yPx === 'number' ? `${st.yPx}px` : `${st.yPct}%`;
     el.style.transform = `translate(-50%, -50%) rotate(${Number(st.angle || 0)}deg)`;
     el.title = 'גרור להזזה • לחץ לבחירה ומחיקה (ביטול: Ctrl+Z)';
 
@@ -614,6 +618,23 @@ function renderPlacedStamps() {
 
     attachStampDrag(el, st);
     stampsLayer.appendChild(el);
+
+    const layerRect = stampsLayer.getBoundingClientRect();
+    if (layerRect.width > 0 && layerRect.height > 0) {
+      const halfW = el.offsetWidth / 2;
+      const halfH = el.offsetHeight / 2;
+      const minXPct = Math.min(50, (halfW / layerRect.width) * 100);
+      const maxXPct = 100 - minXPct;
+      const clampedX = Math.max(minXPct, Math.min(maxXPct, st.xPct));
+      const rawY = typeof st.yPx === 'number' ? st.yPx : (st.yPct / 100) * layerRect.height;
+      const clampedY = Math.max(halfH, Math.min(Math.max(halfH, layerRect.height - halfH), rawY));
+      if (clampedX !== st.xPct || clampedY !== st.yPx) {
+        st.xPct = clampedX;
+        st.yPx = clampedY;
+        el.style.left = `${clampedX}%`;
+        el.style.top = `${clampedY}px`;
+      }
+    }
   });
 }
 
@@ -686,9 +707,9 @@ a4Page.addEventListener(
     if (!activeStampToPlace || isPrinting || !currentDoc) return;
     e.preventDefault();
     e.stopPropagation();
-    const rect = a4Page.getBoundingClientRect();
-    const xPct = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
-    const yPct = Math.max(3, Math.min(97, ((e.clientY - rect.top) / rect.height) * 100));
+    const rect = stampsLayer.getBoundingClientRect();
+    const xPct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const yPx = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
 
     pushUndoSnapshot();
     placedStamps.push({
@@ -699,7 +720,7 @@ a4Page.addEventListener(
       size: activeStampToPlace.size,
       angle: activeStampToPlace.angle,
       xPct,
-      yPct
+      yPx
     });
     renderPlacedStamps();
     persistDoc();
