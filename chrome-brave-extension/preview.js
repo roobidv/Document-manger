@@ -331,6 +331,7 @@ function removeSelectedContent() {
   savedRange = null;
 
   reflowAndCleanDocument();
+  clampPlacedStampsToLayer();
 
   currentDoc.removedCount = (currentDoc.removedCount || 0) + 1;
   updateStatsPill();
@@ -626,6 +627,24 @@ function renderPlacedStamps() {
   });
 }
 
+function clampPlacedStampsToLayer() {
+  const rect = stampsLayer.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  placedStamps.forEach((st) => {
+    const el = stampsLayer.querySelector(`[data-stamp-id="${st.id}"]`);
+    if (!el) return;
+    const halfW = el.offsetWidth / 2;
+    const halfH = el.offsetHeight / 2;
+    const minXPct = Math.min(50, (halfW / rect.width) * 100);
+    const maxXPct = 100 - minXPct;
+    st.xPct = Math.max(minXPct, Math.min(maxXPct, st.xPct));
+    const rawY = typeof st.yPx === 'number' ? st.yPx : (st.yPct / 100) * rect.height;
+    st.yPx = Math.max(halfH, Math.min(Math.max(halfH, rect.height - halfH), rawY));
+    el.style.left = `${st.xPct}%`;
+    el.style.top = `${st.yPx}px`;
+  });
+}
+
 /* ==================== EVENT LISTENERS ==================== */
 
 densityBtns.forEach((b) => {
@@ -719,17 +738,7 @@ a4Page.addEventListener(
     };
     placedStamps.push(newStamp);
     renderPlacedStamps();
-    const placedEl = stampsLayer.querySelector(`[data-stamp-id="${newStamp.id}"]`);
-    if (placedEl && rect.width > 0 && rect.height > 0) {
-      const halfW = placedEl.offsetWidth / 2;
-      const halfH = placedEl.offsetHeight / 2;
-      const minXPct = Math.min(50, (halfW / rect.width) * 100);
-      const maxXPct = 100 - minXPct;
-      newStamp.xPct = Math.max(minXPct, Math.min(maxXPct, newStamp.xPct));
-      newStamp.yPx = Math.max(halfH, Math.min(Math.max(halfH, rect.height - halfH), newStamp.yPx));
-      placedEl.style.left = `${newStamp.xPct}%`;
-      placedEl.style.top = `${newStamp.yPx}px`;
-    }
+    clampPlacedStampsToLayer();
     persistDoc();
     showUndoTooltip('החותמת הוצבה (ניתן לגרור או להוסיף עוד) • לביטול לחץ');
   },
@@ -742,6 +751,7 @@ btnHideSource.addEventListener('click', (e) => {
   pushUndoSnapshot();
   sourceHidden = true;
   renderSourceVisibility();
+  clampPlacedStampsToLayer();
   persistDoc();
   showUndoTooltip('מקור המידע הוסתר לפני השמירה • לביטול לחץ');
 });
