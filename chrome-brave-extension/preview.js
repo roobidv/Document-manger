@@ -10,6 +10,8 @@ const stampsLayer = document.getElementById('stampsLayer');
 const statsPill = document.getElementById('statsPill');
 const btnStamp = document.getElementById('btnStamp');
 const btnRemoveSelected = document.getElementById('btnRemoveSelected');
+const fmtGroup = document.getElementById('fmtGroup');
+const fmtButtons = Array.from(fmtGroup.querySelectorAll('.fmt-btn'));
 const btnPrintPdf = document.getElementById('btnPrintPdf');
 const densityBtns = Array.from(document.querySelectorAll('.density-btn'));
 
@@ -345,6 +347,39 @@ function updateRemoveButtonState() {
     savedRange = null;
   }
   btnRemoveSelected.disabled = !(hasImg || hasStamp || Boolean(activeRange));
+  fmtButtons.forEach((b) => {
+    b.disabled = !activeRange;
+  });
+}
+
+function applyTextFormat(kind, value) {
+  if (isPrinting || !currentDoc) return;
+  const range = getActiveBodyRange() || (savedRange && docBody.contains(savedRange.commonAncestorContainer) ? savedRange : null);
+  if (!range) {
+    updateRemoveButtonState();
+    return;
+  }
+  pushUndoSnapshot();
+  const sel = window.getSelection();
+  docBody.contentEditable = 'true';
+  sel.removeAllRanges();
+  sel.addRange(range);
+  document.execCommand('styleWithCSS', false, true);
+  if (kind === 'bold') {
+    document.execCommand('bold', false, null);
+  } else {
+    document.execCommand('hiliteColor', false, value);
+  }
+  docBody.removeAttribute('contenteditable');
+  persistDoc();
+  updateRemoveButtonState();
+  const msg =
+    kind === 'bold'
+      ? 'ההדגשה עודכנה • לביטול הפעולה האחרונה לחץ'
+      : value === 'transparent'
+        ? 'המרקר הוסר • לביטול הפעולה האחרונה לחץ'
+        : 'המרקר הוחל • לביטול הפעולה האחרונה לחץ';
+  showUndoTooltip(msg);
 }
 
 function reflowAndCleanDocument() {
@@ -1044,6 +1079,22 @@ btnToastUndo.addEventListener('click', () => {
 
 btnRemoveSelected.addEventListener('mousedown', (e) => {
   e.preventDefault();
+});
+
+fmtGroup.addEventListener('mousedown', (e) => {
+  e.preventDefault();
+});
+
+fmtGroup.addEventListener('click', (e) => {
+  const btn = e.target.closest('.fmt-btn');
+  if (!btn || btn.disabled) return;
+  if (btn.id === 'btnFmtBold') {
+    applyTextFormat('bold');
+  } else if (btn.id === 'btnFmtClear') {
+    applyTextFormat('marker', 'transparent');
+  } else {
+    applyTextFormat('marker', btn.dataset.marker);
+  }
 });
 
 btnRemoveSelected.addEventListener('click', () => {

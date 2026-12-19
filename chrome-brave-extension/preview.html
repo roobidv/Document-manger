@@ -107,6 +107,37 @@
       opacity: 0.42;
       cursor: not-allowed;
     }
+    .fmt-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 5px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .fmt-btn {
+      min-width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      background: #FFFFFF;
+      color: #102547;
+      font-size: 14px;
+      font-weight: 900;
+      font-family: Georgia, serif;
+      cursor: pointer;
+      padding: 0 5px;
+    }
+    .fmt-btn.fmt-clear {
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .fmt-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+    .fmt-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
     .btn-print {
       background: #0D9488;
       color: #FFFFFF;
@@ -762,6 +793,10 @@
       .stamps-layer {
         inset: 0;
       }
+      .doc-body, .doc-body * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
     }
   </style>
 </head>
@@ -777,6 +812,14 @@
       <button type="button" class="density-btn" data-density="compact">צפוף</button>
       <button type="button" class="density-btn" data-density="balanced">מאוזן</button>
       <button type="button" class="density-btn" data-density="comfortable">מרווח</button>
+      <div class="fmt-group" id="fmtGroup">
+        <button type="button" class="fmt-btn fmt-bold" id="btnFmtBold" disabled title="מודגש / רגיל לטקסט המסומן (ביטול: Ctrl+Z)">B</button>
+        <button type="button" class="fmt-btn fmt-marker" data-marker="#FFF176" style="background:#FFF176;" disabled title="מרקר צהוב לטקסט המסומן (ביטול: Ctrl+Z)"></button>
+        <button type="button" class="fmt-btn fmt-marker" data-marker="#B9F6CA" style="background:#B9F6CA;" disabled title="מרקר ירוק לטקסט המסומן (ביטול: Ctrl+Z)"></button>
+        <button type="button" class="fmt-btn fmt-marker" data-marker="#FFC1E3" style="background:#FFC1E3;" disabled title="מרקר ורוד לטקסט המסומן (ביטול: Ctrl+Z)"></button>
+        <button type="button" class="fmt-btn fmt-marker" data-marker="#B3E5FC" style="background:#B3E5FC;" disabled title="מרקר תכלת לטקסט המסומן (ביטול: Ctrl+Z)"></button>
+        <button type="button" class="fmt-btn fmt-clear" id="btnFmtClear" disabled title="הסר מרקר מהטקסט המסומן (ביטול: Ctrl+Z)">ללא</button>
+      </div>
       <button type="button" class="btn-remove" id="btnRemoveSelected" disabled title="סמן טקסט או לחץ על תמונה/חותמת לסילוק (ביטול פעולה אחרונה: Ctrl+Z)">סלק מסומן</button>
       <button type="button" class="btn-print" id="btnPrintPdf">שמור כ-PDF</button>
     </div>
