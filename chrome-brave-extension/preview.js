@@ -522,7 +522,6 @@ function exitPlacementMode() {
 
 function attachStampDrag(el, stampObj) {
   el.addEventListener('mousedown', (e) => {
-    if (activeStampToPlace) return;
     if (e.target && e.target.classList.contains('stamp-delete-x')) return;
     e.preventDefault();
     e.stopPropagation();
@@ -706,6 +705,7 @@ a4Page.addEventListener(
   'click',
   (e) => {
     if (!activeStampToPlace || isPrinting || !currentDoc) return;
+    if (e.target && e.target.closest && e.target.closest('.placed-stamp')) return;
     e.preventDefault();
     e.stopPropagation();
     const rect = stampsLayer.getBoundingClientRect();
