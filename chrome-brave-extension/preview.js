@@ -30,7 +30,7 @@ function countWords(text) {
 
 function updateStatsPill() {
   if (!currentDoc) return;
-  const words = countWords(docBody.textContent);
+  const words = countWords(docBody.innerText || docBody.textContent);
   currentDoc.wordCount = words;
   statsPill.textContent = `הוסרו ${currentDoc.removedCount || 0} רכיבי פרסום/בלגן • ${words} מילים`;
 }
@@ -95,7 +95,7 @@ function updateRemoveButtonState() {
 
 function reflowAndCleanDocument() {
   const prunableSelector =
-    'div, p, section, article, figure, figcaption, span, li, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, tr, tbody, thead, table, a, strong, em, b, i';
+    'div, p, section, article, figure, figcaption, span, li, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, tbody, thead, table, a, strong, em, b, i';
 
   for (let pass = 0; pass < 5; pass++) {
     let removedInPass = 0;
@@ -164,6 +164,10 @@ function removeSelectedContent() {
     return;
   }
 
+  if (hasImg) {
+    selectedElement.classList.remove('selected-for-removal');
+  }
+
   undoStack.push({
     html: docBody.innerHTML,
     removedCount: currentDoc.removedCount || 0
@@ -200,6 +204,9 @@ function undoLastRemoval() {
   savedRange = null;
 
   docBody.innerHTML = prev.html;
+  docBody.querySelectorAll('.selected-for-removal').forEach((el) => {
+    el.classList.remove('selected-for-removal');
+  });
   currentDoc.removedCount = prev.removedCount;
   updateStatsPill();
   persistDoc();
