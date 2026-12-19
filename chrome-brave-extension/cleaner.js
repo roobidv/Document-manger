@@ -3,6 +3,12 @@
 
   const NOISE_CLASS_ID_PATTERN = /(^|[\s_-])(ad|ads|adv|advert|advertisement|adbox|adunit|adslot|ad-container|banner|sponsor|sponsored|promo|promoted|taboola|outbrain|mgid|popup|modal|overlay|cookie|consent|gdpr|newsletter|subscribe|subscription|paywall|social|share|sharing|bookmark|related|recommended|more-stories|read-more|comment|comments|disqus|sidebar|side-bar|widget|sticky|floating|fixed-bar|topbar|bottom-bar|toolbar|breadcrumb|pagination|pager|author-bio|tags-list|tag-cloud|video-player|jwplayer|brightcove|outstream|teads|dfp|gpt-ad|commercial)($|[\s_-])/i;
 
+  // Recommendation/native-ad widgets (Taboola, Outbrain...) use non-word class names like "trc_rbox" or "videoCube".
+  const AD_WIDGET_PATTERN = /(taboola|outbrain|trc_|trc-|videocube|ob-widget|ob-dynamic|zergnet|revcontent|mgid|dianomi|adsbygoogle|google_ads|div-gpt-ad|native-ad|nativead)/i;
+
+  // Short labels that mark a sponsored teaser; the small block around them is removed.
+  const SPONSORED_LABEL_PATTERN = /^(undo|sponsored|promoted|advertisement|ad|ads|ממומן|ממומנת|פרסומת|תוכן ממומן|בשיתוף|קידום מכירות)$/i;
+
   const HARD_REMOVE_SELECTORS = [
     'script', 'style', 'noscript', 'iframe', 'object', 'embed', 'applet',
     'ins', 'aside', 'nav', 'footer', 'form', 'button', 'input', 'select',
@@ -33,6 +39,17 @@
     }
   }
 
+  // Talkbacks are often <article> elements too (e.g. ynet "ArticleComment2026"), so they must never be picked as the main content.
+  const COMMENT_PATTERN = /(comment(?!ary)|talkback|disqus)/i;
+
+  function isInsideComments(el, stop) {
+    for (let e = el; e && e !== stop; e = e.parentElement) {
+      const meta = `${e.id || ''} ${typeof e.className === 'string' ? e.className : ''}`;
+      if (COMMENT_PATTERN.test(meta)) return true;
+    }
+    return false;
+  }
+
   function pickMainRoot(clonedBody) {
     const preferred = [
       'article',
@@ -52,6 +69,7 @@
       let best = null;
       let bestLen = 0;
       for (const el of candidates) {
+        if (isInsideComments(el, clonedBody)) continue;
         const len = (el.textContent || '').trim().length;
         if (len > bestLen) {
           bestLen = len;
@@ -68,6 +86,7 @@
     let bestScore = 0;
     const containers = clonedBody.querySelectorAll('div, section');
     for (const el of containers) {
+      if (isInsideComments(el, clonedBody)) continue;
       const paragraphs = el.querySelectorAll('p');
       if (paragraphs.length < 2) continue;
       let pLen = 0;
@@ -104,11 +123,17 @@
     // 2. Remove ad/clutter/popup elements by class/id/data attributes
     const allEls = Array.from(clone.querySelectorAll('*'));
     for (const el of allEls) {
-      if (!el.isConnected) continue;
+      if (!clone.contains(el)) continue;
       const tag = el.tagName.toLowerCase();
       if (tag === 'body' || tag === 'html') continue;
 
       const meta = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''} ${el.getAttribute('data-testid') || ''} ${el.getAttribute('aria-label') || ''}`;
+      const idClass = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''}`;
+      if (AD_WIDGET_PATTERN.test(idClass)) {
+        el.remove();
+        removedCount++;
+        continue;
+      }
       if (NOISE_CLASS_ID_PATTERN.test(meta)) {
         const textLen = (el.textContent || '').trim().length;
         // Avoid removing the whole article wrapper if it accidentally matches a broad word
@@ -134,6 +159,27 @@
         continue;
       }
     }
+
+    // 2b. Remove sponsored teasers identified by their label text ("ממומן", "Undo"...)
+    const labelWalker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+    const labelNodes = [];
+    let textNode;
+    while ((textNode = labelWalker.nextNode())) {
+      if (SPONSORED_LABEL_PATTERN.test(textNode.textContent.replace(/\s+/g, ' ').trim())) labelNodes.push(textNode);
+    }
+    labelNodes.forEach((node) => {
+      let block = node.parentElement;
+      if (!block || !clone.contains(block)) return;
+      while (
+        block.parentElement &&
+        block.parentElement !== clone &&
+        (block.parentElement.textContent || '').replace(/\s+/g, ' ').trim().length < 220
+      ) {
+        block = block.parentElement;
+      }
+      block.remove();
+      removedCount++;
+    });
 
     // 3. Pick main content container
     const root = pickMainRoot(clone);
@@ -207,6 +253,10 @@
       el.removeAttribute('id');
       el.removeAttribute('onclick');
       el.removeAttribute('onload');
+      el.removeAttribute('contenteditable');
+      el.removeAttribute('spellcheck');
+      el.removeAttribute('tabindex');
+      el.removeAttribute('draggable');
     });
 
     for (let pass = 0; pass < 2; pass++) {

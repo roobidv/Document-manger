@@ -62,6 +62,12 @@
             android:parentActivityName=".MainActivity" />
 
         <activity
+            android:name=".EditorActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:parentActivityName=".ArticlePreviewActivity" />
+
+        <activity
             android:name=".PhotoScannerActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity" />
