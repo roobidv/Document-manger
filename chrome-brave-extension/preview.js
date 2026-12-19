@@ -26,6 +26,7 @@ const btnFindReplace = document.getElementById('btnFindReplace');
 const btnFindClose = document.getElementById('btnFindClose');
 const fmtButtons = Array.from(fmtGroup.querySelectorAll('.fmt-btn'));
 const btnPrintPdf = document.getElementById('btnPrintPdf');
+const btnCopyName = document.getElementById('btnCopyName');
 const densityBtns = Array.from(document.querySelectorAll('.density-btn'));
 
 const stampPlacementBanner = document.getElementById('stampPlacementBanner');
@@ -1411,6 +1412,12 @@ document.addEventListener('keydown', (e) => {
     !e.altKey &&
     (e.code === 'KeyZ' || (e.key && (e.key.toLowerCase() === 'z' || e.key === 'ז')));
 
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyP' || (e.key && e.key.toLowerCase() === 'p'))) {
+    e.preventDefault();
+    btnPrintPdf.click();
+    return;
+  }
+
   const isEditingDoc = textEditMode && target && (docBody.contains(target) || docTitle.contains(target));
   if (isUndoKey && (!isTypingField || isEditingDoc)) {
     if (undoStack.length > 0) {
@@ -1702,7 +1709,39 @@ function suggestedPdfFileName() {
   return name || 'מסמך';
 }
 
-btnPrintPdf.addEventListener('click', () => {
+async function copyPdfFileName() {
+  const name = suggestedPdfFileName();
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(name);
+    ok = true;
+  } catch (err) {
+    const ta = document.createElement('textarea');
+    ta.value = name;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      ok = document.execCommand('copy');
+    } catch (e2) {
+      ok = false;
+    }
+    ta.remove();
+  }
+  return { ok, name };
+}
+
+btnCopyName.addEventListener('mouseenter', () => {
+  btnCopyName.title = `העתק ללוח: «${suggestedPdfFileName()}» — להדבקה בחלון השמירה עם Ctrl+V`;
+});
+
+btnCopyName.addEventListener('click', async () => {
+  const { ok, name } = await copyPdfFileName();
+  showUndoTooltip(ok ? `שם הקובץ הועתק ללוח: «${name}» • בחלון השמירה הדבק עם Ctrl+V` : 'לא ניתן להעתיק ללוח בדפדפן זה', false);
+});
+
+btnPrintPdf.addEventListener('click', async () => {
   if (activeStampToPlace) {
     const go = confirm('מצב הטבעת חותמת עדיין פעיל.\n\nאישור — סיים את ההטבעה והמשך לשמירה (החותמות שכבר הוטבעו יישמרו במקומן).\nביטול — חזור להטבעה.');
     if (!go) return;
@@ -1711,14 +1750,17 @@ btnPrintPdf.addEventListener('click', () => {
     requestCloseStampModal();
   }
   exitPlacementMode();
+  const copied = await copyPdfFileName();
+  if (copied.ok) {
+    showUndoTooltip(`שם הקובץ הועתק ללוח: «${copied.name}» • אם חלון השמירה לא הציע אותו — הדבק עם Ctrl+V`, false);
+  }
   closeStampModal();
   clearSelectionState();
-  hideUndoTooltip();
   const sel = window.getSelection();
   if (sel) sel.removeAllRanges();
   if (titleBeforePrint === null) titleBeforePrint = document.title;
   document.title = suggestedPdfFileName();
-  window.print();
+  setTimeout(() => window.print(), copied.ok ? 900 : 0);
 });
 
 window.addEventListener('beforeprint', () => {
