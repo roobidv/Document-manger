@@ -10,6 +10,7 @@ const stampsLayer = document.getElementById('stampsLayer');
 const statsPill = document.getElementById('statsPill');
 const btnStamp = document.getElementById('btnStamp');
 const btnRemoveSelected = document.getElementById('btnRemoveSelected');
+const btnEditText = document.getElementById('btnEditText');
 const fmtGroup = document.getElementById('fmtGroup');
 const fmtButtons = Array.from(fmtGroup.querySelectorAll('.fmt-btn'));
 const btnPrintPdf = document.getElementById('btnPrintPdf');
@@ -72,6 +73,11 @@ let selectedElement = null;
 let selectedStampId = null;
 let savedRange = null;
 let isPrinting = false;
+let textEditMode = false;
+let editBurstOpen = false;
+let lastEditInputAt = 0;
+let editPersistTimer = null;
+const EDIT_BURST_GAP_MS = 1200;
 let sourceHidden = false;
 let placedStamps = [];
 let savedStamps = [];
@@ -286,6 +292,7 @@ function pushUndoSnapshot() {
   if (hadSelectedImg) {
     selectedElement.classList.remove('selected-for-removal');
   }
+  editBurstOpen = false;
   undoStack.push({
     html: docBody.innerHTML,
     removedCount: currentDoc.removedCount || 0,
@@ -370,7 +377,7 @@ function applyTextFormat(kind, value) {
   } else {
     document.execCommand('hiliteColor', false, value);
   }
-  docBody.removeAttribute('contenteditable');
+  if (!textEditMode) docBody.removeAttribute('contenteditable');
   persistDoc();
   updateRemoveButtonState();
   const msg =
@@ -491,6 +498,7 @@ function removeSelectedContent() {
 function undoLastAction() {
   if (isPrinting || !currentDoc || undoStack.length === 0) return;
   const prev = undoStack.pop();
+  editBurstOpen = false;
   clearSelectionState();
   const sel = window.getSelection();
   if (sel) sel.removeAllRanges();
@@ -732,7 +740,35 @@ function closeStampModal() {
   stampModal.classList.remove('open');
 }
 
+function setTextEditMode(on) {
+  if (on && (isPrinting || !currentDoc)) return;
+  textEditMode = on;
+  editBurstOpen = false;
+  btnEditText.classList.toggle('active', on);
+  btnEditText.textContent = on ? 'סיים עריכה' : 'ערוך טקסט';
+  docBody.classList.toggle('editing', on);
+  if (on) {
+    clearSelectionState();
+    docBody.contentEditable = 'true';
+    docBody.spellcheck = false;
+    docBody.focus({ preventScroll: true });
+    showUndoTooltip('מצב עריכה: סמן טקסט והקלד במקומו • לביטול לחץ', true);
+  } else {
+    docBody.removeAttribute('contenteditable');
+    if (editPersistTimer) {
+      clearTimeout(editPersistTimer);
+      editPersistTimer = null;
+    }
+    reflowAndCleanDocument();
+    clampPlacedStampsToLayer();
+    updateStatsPill();
+    persistDoc();
+  }
+  updateRemoveButtonState();
+}
+
 function enterPlacementMode(stamp) {
+  if (textEditMode) setTextEditMode(false);
   activeStampToPlace = cloneStamp(stamp);
   clearSelectionState();
   const sel = window.getSelection();
@@ -1081,6 +1117,50 @@ btnRemoveSelected.addEventListener('mousedown', (e) => {
   e.preventDefault();
 });
 
+btnEditText.addEventListener('mousedown', (e) => {
+  e.preventDefault();
+});
+
+btnEditText.addEventListener('click', () => {
+  setTextEditMode(!textEditMode);
+});
+
+docBody.addEventListener('beforeinput', (e) => {
+  if (!textEditMode) return;
+  if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') {
+    e.preventDefault();
+    if (e.inputType === 'historyUndo') undoLastAction();
+    return;
+  }
+  const now = Date.now();
+  if (!editBurstOpen || now - lastEditInputAt > EDIT_BURST_GAP_MS) {
+    pushUndoSnapshot();
+    editBurstOpen = true;
+  }
+  lastEditInputAt = now;
+});
+
+docBody.addEventListener('input', () => {
+  if (!textEditMode) return;
+  updateStatsPill();
+  if (editPersistTimer) clearTimeout(editPersistTimer);
+  editPersistTimer = setTimeout(() => {
+    editPersistTimer = null;
+    persistDoc();
+  }, 500);
+});
+
+docBody.addEventListener('paste', (e) => {
+  if (!textEditMode) return;
+  e.preventDefault();
+  const text = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
+  if (text) document.execCommand('insertText', false, text);
+});
+
+docBody.addEventListener('mousedown', () => {
+  if (textEditMode) editBurstOpen = false;
+});
+
 fmtGroup.addEventListener('mousedown', (e) => {
   e.preventDefault();
 });
@@ -1166,7 +1246,8 @@ document.addEventListener('keydown', (e) => {
     !e.altKey &&
     (e.code === 'KeyZ' || (e.key && (e.key.toLowerCase() === 'z' || e.key === 'ז')));
 
-  if (isUndoKey && !isTypingField) {
+  const isEditingDoc = textEditMode && target && docBody.contains(target);
+  if (isUndoKey && (!isTypingField || isEditingDoc)) {
     if (undoStack.length > 0) {
       e.preventDefault();
       undoLastAction();
@@ -1210,6 +1291,7 @@ btnPrintPdf.addEventListener('click', () => {
 });
 
 window.addEventListener('beforeprint', () => {
+  if (textEditMode) setTextEditMode(false);
   isPrinting = true;
   if (titleBeforePrint === null) titleBeforePrint = document.title;
   document.title = suggestedPdfFileName();

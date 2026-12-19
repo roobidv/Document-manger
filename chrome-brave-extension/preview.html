@@ -107,6 +107,28 @@
       opacity: 0.42;
       cursor: not-allowed;
     }
+    .btn-edit-text {
+      background: #FFFFFF;
+      color: #1B3A6B;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-edit-text.active {
+      background: #F59E0B;
+      color: #102547;
+      border-color: #F59E0B;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+    }
+    .doc-body.editing {
+      outline: 2px dashed #F59E0B;
+      outline-offset: 6px;
+      border-radius: 4px;
+      cursor: text;
+    }
     .fmt-group {
       display: inline-flex;
       align-items: center;
@@ -793,6 +815,7 @@
       .stamps-layer {
         inset: 0;
       }
+      .doc-body.editing { outline: none !important; }
       .doc-body, .doc-body * {
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
@@ -812,6 +835,7 @@
       <button type="button" class="density-btn" data-density="compact">צפוף</button>
       <button type="button" class="density-btn" data-density="balanced">מאוזן</button>
       <button type="button" class="density-btn" data-density="comfortable">מרווח</button>
+      <button type="button" class="btn-edit-text" id="btnEditText" title="מצב עריכה: סמן טקסט בדף והקלד במקומו, או הוסף טקסט חדש (ביטול: Ctrl+Z)">ערוך טקסט</button>
       <div class="fmt-group" id="fmtGroup">
         <button type="button" class="fmt-btn fmt-bold" id="btnFmtBold" disabled title="מודגש / רגיל לטקסט המסומן (ביטול: Ctrl+Z)">B</button>
         <button type="button" class="fmt-btn fmt-marker" data-marker="#FFF176" style="background:#FFF176;" disabled title="מרקר צהוב לטקסט המסומן (ביטול: Ctrl+Z)"></button>
