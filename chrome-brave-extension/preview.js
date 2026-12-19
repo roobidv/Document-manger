@@ -221,6 +221,7 @@ btnRemoveSelected.addEventListener('click', () => {
 docBody.addEventListener('click', (e) => {
   const img = e.target && e.target.closest ? e.target.closest('img') : null;
   if (img && docBody.contains(img)) {
+    e.preventDefault();
     if (selectedElement === img) {
       clearSelectedElement();
     } else {
