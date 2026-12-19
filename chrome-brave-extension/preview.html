@@ -392,6 +392,39 @@
       background: transparent;
       padding: 4px 8px;
     }
+    .stamp-line { display: block; }
+    .stamp-figure {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .stamp-img {
+      display: block;
+      max-width: 100%;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+    .placed-stamp.size-sm .stamp-img { max-height: 60px; }
+    .placed-stamp.size-md .stamp-img { max-height: 90px; }
+    .placed-stamp.size-lg .stamp-img { max-height: 130px; }
+    .stamp-figure.text-over .stamp-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-shadow: 0 0 3px #FFFFFF, 0 0 3px #FFFFFF;
+    }
+    .saved-stamp-thumb {
+      height: 26px;
+      max-width: 40px;
+      object-fit: contain;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
     .placed-stamp.size-sm { font-size: 11px; }
     .placed-stamp.size-md { font-size: 14px; }
     .placed-stamp.size-lg { font-size: 18px; }
@@ -480,7 +513,43 @@
       gap: 7px;
       margin-bottom: 12px;
     }
-    .lines-grid input {
+    .line-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .line-row input[type="color"] {
+      flex: 0 0 30px;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid #CBD5E1;
+      border-radius: 7px;
+      background: #FFFFFF;
+      cursor: pointer;
+    }
+    .custom-color {
+      position: relative;
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 0 0 1px #94A3B8;
+      background: conic-gradient(#EF4444, #F59E0B, #EAB308, #22C55E, #06B6D4, #3B82F6, #8B5CF6, #EC4899, #EF4444);
+      cursor: pointer;
+    }
+    .custom-color input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .lines-grid input[type="text"] {
+      flex: 1;
+      min-width: 0;
       width: 100%;
       border: 1px solid #CBD5E1;
       border-radius: 8px;
@@ -730,22 +799,43 @@
         <button type="button" class="btn-modal-close" id="btnCloseStampModal" aria-label="סגור">✕</button>
       </div>
       <div class="modal-body">
-        <label class="field-label">טקסט החותמת (עד 4 שורות):</label>
+        <label class="field-label">טקסט החותמת (עד 4 שורות, צבע נפרד לכל שורה):</label>
         <div class="lines-grid">
-          <input type="text" id="stampLine1" maxlength="40" placeholder="שורה 1 (למשל: אושר לתשלום)" />
-          <input type="text" id="stampLine2" maxlength="40" placeholder="שורה 2 (למשל: רובי דביר)" />
-          <input type="text" id="stampLine3" maxlength="40" placeholder="שורה 3 (אופציונלי — תאריך)" />
-          <input type="text" id="stampLine4" maxlength="40" placeholder="שורה 4 (אופציונלי)" />
+          <div class="line-row"><input type="text" id="stampLine1" maxlength="40" placeholder="שורה 1 (למשל: אושר לתשלום)" /><input type="color" class="line-color" id="stampLineColor1" value="#B91C1C" title="צבע שורה 1" /></div>
+          <div class="line-row"><input type="text" id="stampLine2" maxlength="40" placeholder="שורה 2 (למשל: רובי דביר)" /><input type="color" class="line-color" id="stampLineColor2" value="#B91C1C" title="צבע שורה 2" /></div>
+          <div class="line-row"><input type="text" id="stampLine3" maxlength="40" placeholder="שורה 3 (אופציונלי — תאריך)" /><input type="color" class="line-color" id="stampLineColor3" value="#B91C1C" title="צבע שורה 3" /></div>
+          <div class="line-row"><input type="text" id="stampLine4" maxlength="40" placeholder="שורה 4 (אופציונלי)" /><input type="color" class="line-color" id="stampLineColor4" value="#B91C1C" title="צבע שורה 4" /></div>
         </div>
 
         <div class="style-row">
-          <span class="field-label" style="margin:0;">צבע:</span>
+          <span class="field-label" style="margin:0;">צבע (מסגרת וכל השורות):</span>
           <div class="swatch-group" id="stampColorGroup">
             <button type="button" class="color-swatch active" data-color="#B91C1C" style="background:#B91C1C;" title="אדום"></button>
             <button type="button" class="color-swatch" data-color="#1B3A6B" style="background:#1B3A6B;" title="כחול כהה"></button>
             <button type="button" class="color-swatch" data-color="#0F766E" style="background:#0F766E;" title="ירוק"></button>
             <button type="button" class="color-swatch" data-color="#111827" style="background:#111827;" title="שחור"></button>
             <button type="button" class="color-swatch" data-color="#6D28D9" style="background:#6D28D9;" title="סגול"></button>
+            <button type="button" class="color-swatch" data-color="#DC2626" style="background:#DC2626;" title="אדום בהיר"></button>
+            <button type="button" class="color-swatch" data-color="#EA580C" style="background:#EA580C;" title="כתום"></button>
+            <button type="button" class="color-swatch" data-color="#CA8A04" style="background:#CA8A04;" title="חרדל"></button>
+            <button type="button" class="color-swatch" data-color="#15803D" style="background:#15803D;" title="ירוק עלה"></button>
+            <button type="button" class="color-swatch" data-color="#0284C7" style="background:#0284C7;" title="תכלת"></button>
+            <button type="button" class="color-swatch" data-color="#2563EB" style="background:#2563EB;" title="כחול"></button>
+            <button type="button" class="color-swatch" data-color="#DB2777" style="background:#DB2777;" title="ורוד"></button>
+            <button type="button" class="color-swatch" data-color="#7C2D12" style="background:#7C2D12;" title="חום"></button>
+            <button type="button" class="color-swatch" data-color="#475569" style="background:#475569;" title="אפור"></button>
+            <label class="custom-color" title="בחר כל צבע מהפלטה"><input type="color" id="stampCustomColor" value="#B91C1C" /></label>
+          </div>
+        </div>
+
+        <div class="style-row">
+          <span class="field-label" style="margin:0;">תמונה:</span>
+          <input type="file" id="stampImageInput" accept="image/*" hidden />
+          <button type="button" class="style-chip" id="btnStampImage">העלה תמונה מקובץ</button>
+          <button type="button" class="style-chip" id="btnStampImageRemove" hidden>הסר תמונה</button>
+          <div class="chip-group" id="stampTextPosGroup" hidden>
+            <button type="button" class="style-chip active" data-textpos="below">טקסט מתחת לתמונה</button>
+            <button type="button" class="style-chip" data-textpos="over">טקסט על התמונה</button>
           </div>
         </div>
 

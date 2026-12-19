@@ -28,6 +28,12 @@ const stampLineInputs = [
   document.getElementById('stampLine3'),
   document.getElementById('stampLine4')
 ];
+const stampLineColorInputs = [1, 2, 3, 4].map((n) => document.getElementById(`stampLineColor${n}`));
+const stampCustomColor = document.getElementById('stampCustomColor');
+const stampImageInput = document.getElementById('stampImageInput');
+const btnStampImage = document.getElementById('btnStampImage');
+const btnStampImageRemove = document.getElementById('btnStampImageRemove');
+const stampTextPosGroup = document.getElementById('stampTextPosGroup');
 const stampColorGroup = document.getElementById('stampColorGroup');
 const stampShapeGroup = document.getElementById('stampShapeGroup');
 const stampSizeGroup = document.getElementById('stampSizeGroup');
@@ -69,18 +75,89 @@ let editingStampId = null;
 let suppressNextPlacementClick = false;
 let toastTimer = null;
 
-let editorStyle = {
-  color: '#B91C1C',
-  shape: 'double',
-  size: 'md',
-  angle: -6
-};
+const DEFAULT_STAMP_COLOR = '#B91C1C';
+const STAMP_IMAGE_MAX_PX = 360;
+
+function defaultEditorStyle() {
+  return {
+    color: DEFAULT_STAMP_COLOR,
+    shape: 'double',
+    size: 'md',
+    angle: -6,
+    lineColors: [DEFAULT_STAMP_COLOR, DEFAULT_STAMP_COLOR, DEFAULT_STAMP_COLOR, DEFAULT_STAMP_COLOR],
+    image: null,
+    textPos: 'below'
+  };
+}
+
+let editorStyle = defaultEditorStyle();
 
 const undoStack = [];
 const MAX_UNDO = 40;
 
+function cloneStamp(s) {
+  const copy = { ...s, lines: [...(s.lines || [])] };
+  if (Array.isArray(s.lineColors)) copy.lineColors = [...s.lineColors];
+  return copy;
+}
+
 function cloneStamps(list) {
-  return (list || []).map((s) => ({ ...s, lines: [...(s.lines || [])] }));
+  return (list || []).map(cloneStamp);
+}
+
+function stampLineColor(stamp, idx) {
+  const colors = Array.isArray(stamp.lineColors) ? stamp.lineColors : [];
+  return colors[idx] || stamp.color || DEFAULT_STAMP_COLOR;
+}
+
+function buildStampContent(container, stamp) {
+  const lines = stamp.lines || [];
+  const text = document.createElement('div');
+  text.className = 'stamp-text';
+  lines.forEach((line, idx) => {
+    const lineEl = document.createElement('span');
+    lineEl.className = 'stamp-line';
+    lineEl.textContent = line;
+    lineEl.style.color = stampLineColor(stamp, idx);
+    text.appendChild(lineEl);
+  });
+
+  if (!stamp.image) {
+    container.appendChild(text);
+    return;
+  }
+
+  const figure = document.createElement('div');
+  figure.className = `stamp-figure${stamp.textPos === 'over' ? ' text-over' : ''}`;
+  const img = document.createElement('img');
+  img.className = 'stamp-img';
+  img.src = stamp.image;
+  img.alt = '';
+  img.draggable = false;
+  figure.appendChild(img);
+  if (lines.length > 0) figure.appendChild(text);
+  container.appendChild(figure);
+}
+
+function resizeImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('bad image'));
+      img.onload = () => {
+        const scale = Math.min(1, STAMP_IMAGE_MAX_PX / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function applyDensity(density) {
@@ -370,17 +447,44 @@ function getEditorLines() {
   return stampLineInputs.map((inp) => inp.value.trim()).filter(Boolean).slice(0, 4);
 }
 
+function getEditorLineColors() {
+  const colors = [];
+  stampLineInputs.forEach((inp, idx) => {
+    if (inp.value.trim()) colors.push(stampLineColorInputs[idx].value);
+  });
+  return colors.slice(0, 4);
+}
+
 function updateStampPreview() {
   const lines = getEditorLines();
-  stampLivePreview.textContent = lines.length > 0 ? lines.join('\n') : 'שורה 1 לדוגמה';
+  stampLivePreview.innerHTML = '';
   stampLivePreview.className = `placed-stamp shape-${editorStyle.shape} size-${editorStyle.size}`;
   stampLivePreview.style.color = editorStyle.color;
   stampLivePreview.style.transform = `rotate(${editorStyle.angle}deg)`;
+  const previewStamp = {
+    lines: lines.length > 0 || editorStyle.image ? lines : ['שורה 1 לדוגמה'],
+    lineColors: lines.length > 0 ? getEditorLineColors() : [editorStyle.color],
+    color: editorStyle.color,
+    image: editorStyle.image,
+    textPos: editorStyle.textPos
+  };
+  buildStampContent(stampLivePreview, previewStamp);
 }
 
 function syncEditorStyleControls() {
   stampColorGroup.querySelectorAll('.color-swatch').forEach((b) => {
-    b.classList.toggle('active', b.dataset.color === editorStyle.color);
+    b.classList.toggle('active', b.dataset.color.toLowerCase() === editorStyle.color.toLowerCase());
+  });
+  stampCustomColor.value = editorStyle.color;
+  stampLineColorInputs.forEach((inp, idx) => {
+    inp.value = editorStyle.lineColors[idx] || editorStyle.color;
+  });
+  const hasImage = Boolean(editorStyle.image);
+  btnStampImage.textContent = hasImage ? 'החלף תמונה' : 'העלה תמונה מקובץ';
+  btnStampImageRemove.hidden = !hasImage;
+  stampTextPosGroup.hidden = !hasImage;
+  stampTextPosGroup.querySelectorAll('.style-chip').forEach((b) => {
+    b.classList.toggle('active', b.dataset.textpos === editorStyle.textPos);
   });
   stampShapeGroup.querySelectorAll('.style-chip').forEach((b) => {
     b.classList.toggle('active', b.dataset.shape === editorStyle.shape);
@@ -402,12 +506,15 @@ function loadStampIntoEditor(stamp) {
   });
   editorStyle = stamp
     ? {
-        color: stamp.color || '#B91C1C',
+        color: stamp.color || DEFAULT_STAMP_COLOR,
         shape: stamp.shape || 'double',
         size: stamp.size || 'md',
-        angle: Number(stamp.angle || 0)
+        angle: Number(stamp.angle || 0),
+        lineColors: [0, 1, 2, 3].map((i) => stampLineColor(stamp, i)),
+        image: stamp.image || null,
+        textPos: stamp.textPos || 'below'
       }
-    : { color: '#B91C1C', shape: 'double', size: 'md', angle: -6 };
+    : defaultEditorStyle();
   syncEditorStyleControls();
 }
 
@@ -429,7 +536,20 @@ function renderSavedStampsList() {
     const meta = document.createElement('div');
     meta.className = 'saved-stamp-meta';
     meta.style.color = st.color || '#102547';
-    meta.textContent = (st.lines || []).join(' • ');
+    if (st.image) {
+      const thumb = document.createElement('img');
+      thumb.className = 'saved-stamp-thumb';
+      thumb.src = st.image;
+      thumb.alt = '';
+      meta.appendChild(thumb);
+    }
+    (st.lines || []).forEach((line, idx) => {
+      if (idx > 0) meta.appendChild(document.createTextNode(' • '));
+      const part = document.createElement('span');
+      part.style.color = stampLineColor(st, idx);
+      part.textContent = line;
+      meta.appendChild(part);
+    });
 
     const btns = document.createElement('div');
     btns.className = 'saved-stamp-btns';
@@ -466,17 +586,20 @@ function renderSavedStampsList() {
 
 function saveCurrentEditorStamp() {
   const lines = getEditorLines();
-  if (lines.length === 0) {
+  if (lines.length === 0 && !editorStyle.image) {
     stampLineInputs[0].focus();
     return null;
   }
   const stampObj = {
     id: editingStampId || `stamp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     lines,
+    lineColors: getEditorLineColors(),
     color: editorStyle.color,
     shape: editorStyle.shape,
     size: editorStyle.size,
-    angle: Number(editorStyle.angle)
+    angle: Number(editorStyle.angle),
+    image: editorStyle.image || null,
+    textPos: editorStyle.textPos
   };
   editingStampId = null;
   updateSavedStampsStorage((list) => {
@@ -505,7 +628,7 @@ function closeStampModal() {
 }
 
 function enterPlacementMode(stamp) {
-  activeStampToPlace = { ...stamp, lines: [...(stamp.lines || [])] };
+  activeStampToPlace = cloneStamp(stamp);
   clearSelectionState();
   const sel = window.getSelection();
   if (sel) sel.removeAllRanges();
@@ -601,9 +724,7 @@ function renderPlacedStamps() {
     el.style.transform = `translate(-50%, -50%) rotate(${Number(st.angle || 0)}deg)`;
     el.title = 'גרור להזזה • לחץ לבחירה ומחיקה (ביטול: Ctrl+Z)';
 
-    const textNode = document.createElement('span');
-    textNode.textContent = (st.lines || []).join('\n');
-    el.appendChild(textNode);
+    buildStampContent(el, st);
 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
@@ -669,10 +790,51 @@ stampLineInputs.forEach((inp) => {
   inp.addEventListener('input', updateStampPreview);
 });
 
+function setEditorMainColor(color) {
+  editorStyle.color = color;
+  editorStyle.lineColors = [color, color, color, color];
+  syncEditorStyleControls();
+}
+
 stampColorGroup.addEventListener('click', (e) => {
   const btn = e.target.closest('.color-swatch');
   if (!btn) return;
-  editorStyle.color = btn.dataset.color;
+  setEditorMainColor(btn.dataset.color);
+});
+
+stampCustomColor.addEventListener('input', () => setEditorMainColor(stampCustomColor.value));
+
+stampLineColorInputs.forEach((inp, idx) => {
+  inp.addEventListener('input', () => {
+    editorStyle.lineColors[idx] = inp.value;
+    updateStampPreview();
+  });
+});
+
+btnStampImage.addEventListener('click', () => stampImageInput.click());
+
+stampImageInput.addEventListener('change', async () => {
+  const file = stampImageInput.files && stampImageInput.files[0];
+  stampImageInput.value = '';
+  if (!file) return;
+  try {
+    editorStyle.image = await resizeImageFile(file);
+  } catch (err) {
+    alert('לא ניתן לטעון את התמונה. נסה קובץ PNG או JPG.');
+    return;
+  }
+  syncEditorStyleControls();
+});
+
+btnStampImageRemove.addEventListener('click', () => {
+  editorStyle.image = null;
+  syncEditorStyleControls();
+});
+
+stampTextPosGroup.addEventListener('click', (e) => {
+  const btn = e.target.closest('.style-chip');
+  if (!btn) return;
+  editorStyle.textPos = btn.dataset.textpos;
   syncEditorStyleControls();
 });
 
@@ -727,12 +889,8 @@ a4Page.addEventListener(
 
     pushUndoSnapshot();
     const newStamp = {
+      ...cloneStamp(activeStampToPlace),
       id: `placed-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      lines: [...activeStampToPlace.lines],
-      color: activeStampToPlace.color,
-      shape: activeStampToPlace.shape,
-      size: activeStampToPlace.size,
-      angle: activeStampToPlace.angle,
       xPct,
       yPx
     };
