@@ -72,6 +72,7 @@ let placedStamps = [];
 let savedStamps = [];
 let activeStampToPlace = null;
 let editingStampId = null;
+let stampImageLoadSeq = 0;
 let suppressNextPlacementClick = false;
 let toastTimer = null;
 
@@ -510,7 +511,14 @@ function syncEditorStyleControls() {
   updateStampPreview();
 }
 
+function cancelPendingStampImageLoad() {
+  stampImageLoadSeq += 1;
+  btnSaveStampOnly.disabled = false;
+  btnSaveAndPlaceStamp.disabled = false;
+}
+
 function loadStampIntoEditor(stamp) {
+  cancelPendingStampImageLoad();
   editingStampId = stamp ? stamp.id : null;
   const lines = stamp ? stamp.lines || [] : [];
   stampLineInputs.forEach((inp, idx) => {
@@ -635,6 +643,7 @@ function openStampModal() {
 }
 
 function closeStampModal() {
+  cancelPendingStampImageLoad();
   editingStampId = null;
   stampModal.classList.remove('open');
 }
@@ -829,16 +838,28 @@ stampImageInput.addEventListener('change', async () => {
   const file = stampImageInput.files && stampImageInput.files[0];
   stampImageInput.value = '';
   if (!file) return;
+  const seq = ++stampImageLoadSeq;
+  btnSaveStampOnly.disabled = true;
+  btnSaveAndPlaceStamp.disabled = true;
   try {
-    editorStyle.image = await resizeImageFile(file);
+    const dataUrl = await resizeImageFile(file);
+    if (seq !== stampImageLoadSeq) return;
+    editorStyle.image = dataUrl;
   } catch (err) {
+    if (seq !== stampImageLoadSeq) return;
     alert('לא ניתן לטעון את התמונה. נסה קובץ PNG או JPG.');
     return;
+  } finally {
+    if (seq === stampImageLoadSeq) {
+      btnSaveStampOnly.disabled = false;
+      btnSaveAndPlaceStamp.disabled = false;
+    }
   }
   syncEditorStyleControls();
 });
 
 btnStampImageRemove.addEventListener('click', () => {
+  cancelPendingStampImageLoad();
   editorStyle.image = null;
   syncEditorStyleControls();
 });
